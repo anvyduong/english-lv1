@@ -1,0 +1,111 @@
+"""Tự chơi thử game trên Edge: python tools/test_game.py [thư_mục_ảnh_chụp]
+Kiểm tra: mọi file có đủ, chơi hết các màn của 3 đảo (3 mức khó), ôn tập, mua đồ, mã lưu, không lỗi JS."""
+import functools, http.server, subprocess, sys, threading
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+OUT = Path(ARGS[0]) if ARGS else None
+PART = next((a[7:] for a in sys.argv if a.startswith("--part=")), "")
+if not PART:      # chạy các phần song song, mỗi phần một trình duyệt
+    ps = [subprocess.Popen([sys.executable, __file__, *ARGS, "--part=" + x]) for x in ("0", "3", "11", "misc", "layout")]
+    sys.exit(max([q.wait() for q in ps]))
+
+
+class H(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+
+
+class Srv(http.server.ThreadingHTTPServer):
+    def handle_error(self, *a): pass      # trình duyệt ngắt tải giữa chừng là bình thường
+
+
+srv = Srv(("127.0.0.1", 0), functools.partial(H, directory=str(ROOT)))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+URL = f"http://127.0.0.1:{srv.server_port}/"
+
+# Robot chơi: nhìn vào game như người chơi (nghe = file âm thanh vừa phát)
+BOT = r"""
+const ST=window.setTimeout;window.setTimeout=(f,ms,...a)=>ST(f,ms/3,...a);window.__heard=''; const P=HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play=function(){const m=/audio\/([wl]_.+)\.mp3/.exec(this.src);
+  if(m&&!(m[1][0]=='l'&&document.querySelector('.slots')))window.__heard=m[1].slice(2);
+  this.muted=true;this.playbackRate=8;return P.call(this)};
+window.__wrong=false;const norm=w=>{const d=document.createElement('div');d.innerHTML=pic(w);return d.innerHTML};
+window.__step=()=>{const q=s=>document.querySelector(s),a=s=>[...document.querySelectorAll(s)],h=window.__heard;
+  if(q('.res')){window.__heard='';return 'done'}
+  if(q('.lcard')){q('#nx').click();return}
+  if(q('.sky')){const b=a('.balloon:not(.gone)').find(b=>b.w.en==h);if(b)b.dispatchEvent(new PointerEvent('pointerdown'));return}
+  if(q('.pairs')){const c=a('.card:not(.open)');if(!c.length||a('.card.open:not(.done)').length>1)return;
+    const M=window.__m||(window.__m=new Map());if(M.root!==q('.pairs')){M.clear();M.root=q('.pairs')}
+    const cs=a('.card'),o=cs.findIndex(x=>x.matches('.open:not(.done)'));
+    let k=o>=0?cs.findIndex((x,i)=>i!=o&&M.get(i)==M.get(o)&&!x.matches('.open')):-1;if(k<0)k=cs.indexOf(c.find(x=>!M.has(cs.indexOf(x)))||c[0]);
+    cs[k].click();M.set(k,window.__heard);return}
+  if(q('.slots')){const n=a('.slots b.on').length,b=a('.letters button:not(.used)');if(!b.length||b[0].disabled||n==a('.slots b').length){window.__heard='';return}if(!h)return;
+    if(window.__wrong){const x=b.find(b=>b.textContent!=h[n]);(x||b[0]).click();return}
+    const x=b.find(b=>b.textContent==h[n]);if(x)x.click();return}
+  const T=a('.tile');if(!T.length)return;if(q('.tile.good')){window.__heard='';return}
+  if(!h&&!q('.askpic'))return;const w=q('.askpic')?null:(typeof WORDS!='undefined'&&WORDS[h]);
+  let r;if(q('.askpic')){const p=q('.askpic .pic').outerHTML;const cand=Object.values(WORDS).filter(x=>norm(x)==p||(q('.askpic img')&&q('.askpic img').getAttribute('src')==`img/${x.pic}.webp`));r=T.find(t=>cand.some(c=>c.en==t.textContent.trim()))}
+  else r=T.find(t=>{const s=t.textContent.trim().toLowerCase();if(!t.querySelector('.pic')||/^\d/.test(w?.pic))return t.querySelector('.pic')?t.innerHTML==norm(w):(s==h||(w&&(t.textContent==w.ja||t.textContent==w.vi)));
+    return t.querySelector('img')?t.querySelector('img').getAttribute('src')==`img/${w.pic}.webp`:t.innerHTML.includes(`fill="${w.pic}"`)});
+  if(window.__wrong)r=T.find(t=>t!=r&&!t.matches('.bad')&&!t.disabled)||r;if(r&&r.disabled)return;
+  if(!h&&!q('.askpic'))return;if(r){window.__heard='';r.click()}};
+"""
+
+with sync_playwright() as p:
+    b = p.chromium.launch(channel="msedge", args=["--autoplay-policy=no-user-gesture-required"])
+    ctx = b.new_context(viewport={"width": 390, "height": 780}, service_workers="block")
+    pg = ctx.new_page(); pg.set_default_timeout(8000); errs = []
+    pg.on("pageerror", lambda e: errs.append("JS " + str(e)))
+    pg.on("response", lambda r: r.status >= 400 and errs.append(f"{r.status} {r.url}"))
+    pg.add_init_script(BOT); pg.goto(URL); pg.wait_for_load_state("networkidle")
+
+    def shot(n):
+        w = pg.evaluate("Math.max(document.documentElement.scrollWidth,...[...document.querySelectorAll('.fill')].map(e=>e.scrollWidth-e.clientWidth+innerWidth))-innerWidth")
+        if w > 0: errs.append(f"tràn ngang {w}px ở {n}")
+        if OUT: OUT.mkdir(exist_ok=True); pg.screenshot(path=str(OUT / f"{n}.png"))
+
+    def bot(name, limit=900):
+        for i in range(limit):
+            if pg.evaluate("__step()") == "done": return pg.evaluate("document.querySelectorAll('.big img:not(.o)').length")
+            if i == 8 and name: shot(name)
+            pg.wait_for_timeout(110)
+        errs.append("kẹt ở " + str(name)); return -1
+
+    if PART == "misc":
+        miss = pg.evaluate("""async()=>{const u=[...Object.values(WORDS).flatMap(w=>[`audio/w_${w.en}.mp3`,`audio/s_${w.en}.mp3`,...(/^[a-z]/.test(w.pic)?[`img/${w.pic}.webp`]:[])]),
+          ...ABC.flatMap(a=>[`audio/l_${a.l}.mp3`,`audio/w_${a.en}.mp3`,`img/${a.pic}.webp`]),...PRAISE.map((_,i)=>`audio/p_${i}.mp3`),...HATS.map(h=>`img/${h[0]}.webp`),...THEMES.flatMap(t=>t.art.map(a=>`img/${a}.webp`))];
+          const bad=[];for(const x of u){const r=await fetch(x,{method:'HEAD'});if(!r.ok)bad.push(x)}return[u.length,bad]}""")
+        print("file kiểm tra:", miss[0], "thiếu:", miss[1])
+        print("dữ liệu:", pg.evaluate("THEMES.map(t=>t.words.length+(t.words.every(w=>w.svi&&/^[a-z]+$/.test(w.en))?'':'!')).join()"))
+    if PART == "0": shot("title"); pg.click("#go"); PART == "0" and shot("map0")
+    if PART != "0":
+        pg.evaluate("()=>{S0={v:1,open:true,w:{}};THEMES[0].words.forEach(w=>S0.w[w.id]={b:1,t:0});S0.coins=100;localStorage['kotoba-island-v1']=JSON.stringify(S0)}"); pg.reload(); pg.click("#go")
+    if PART.isdigit():
+        for th in [int(PART)]:
+
+            pg.click(f'.isl[data-i="{th}"]'); shot(f"stages{th}"); pg.click('.stage[data-k="0"]')
+            if th == 0: pg.wait_for_timeout(300); shot("learn")
+            r = []
+            for k in range(6):
+                r.append(bot(f"t{th}s{k}"))
+                if k == 5: shot(f"win{th}")
+                pg.click("#nx" if k < 5 else "#mp")
+            print("đảo", th, "sao:", r)
+    if PART == "misc":
+        pg.click(f'.isl[data-i="0"]'); pg.click('.stage[data-k="5"]'); pg.evaluate("window.__wrong=true"); bot("bosslose"); shot("lose"); pg.evaluate("window.__wrong=false"); pg.click("#mp")
+        pg.click('.isl[data-i="-1"]'); shot("abc"); pg.click("#qz"); print("abc sao:", bot("abcq")); pg.click("#mp")
+        pg.click('[data-k=review]'); shot("review"); pg.click("#go"); print("ôn tập sao:", bot("daily")); pg.click("#mp")
+        pg.click('[data-k=book]'); shot("book"); pg.click('[data-k=friends]'); shot("friends")
+        pg.click('[data-k=room]'); pg.locator(".ent").first.click(); shot("room"); pg.click("#lang"); shot("room_vi"); pg.click('[data-k=map]'); shot("map_vi")
+        pg.click("#par"); shot("parent"); code = pg.input_value("#cd"); pg.click("#rs"); pg.click("#rs"); pg.click("#go"); pg.click("#par")
+        pg.fill("#pc", "rác"); pg.click("#ld"); pg.fill("#pc", code); pg.click("#ld")
+        print("mã lưu khôi phục:", pg.evaluate("btoa(localStorage['kotoba-island-v1'])") == code)
+    if PART == "layout":
+        for n, w, h in (("ipad", 1024, 768), ("land", 780, 390)):
+            pg.set_viewport_size({"width": w, "height": h}); pg.reload(); pg.wait_for_timeout(500); shot(n + "_title"); pg.click("#go"); pg.wait_for_timeout(300); shot(n + "_map")
+            for k, s in ((0, "learn"), (2, "pop"), (3, "pairs"), (5, "boss")):
+                pg.click('.isl[data-i="11"]'); pg.click(f'.stage[data-k="{k}"]'); pg.wait_for_timeout(2500 if k == 2 else 400); shot(f"{n}_{s}"); pg.click("#q"); pg.click("#bk")
+    print(PART, "LỖI:", errs or "không có"); b.close()
+    sys.exit(bool(errs))

@@ -1,0 +1,6 @@
+__pycache__/
+.venv/
+.env
+.claude/
+*.log
+Thumbs.db
