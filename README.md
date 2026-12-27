@@ -4,6 +4,7 @@ Game web học từ vựng tiếng Anh cho bé mới bắt đầu. Giao diện t
 
 - 12 đảo chủ đề, 120 từ, mỗi từ có giọng đọc Mỹ, câu ví dụ, nghĩa Nhật và Việt; thêm bãi biển ABC cho 26 chữ cái.
 - Mỗi đảo 6 màn: học từ (2), bắn bóng bay, tìm cặp, ghép chữ, đấu trùm. Đảo càng xa càng khó.
+- Trò chơi thêm: bay cùng rồng, cho rồng ăn (rồng xin bằng tiếng Anh), trang trí đảo của con bằng từ đã học.
 - Rồng con lớn lên theo cấp, xu mua đồ, quái vật thua thì thành bạn, thử thách ôn tập mỗi ngày.
 
 ## Chạy

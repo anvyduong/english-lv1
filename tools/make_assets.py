@@ -16,7 +16,8 @@ VOICE = "en-US-JennyNeural"   # giọng nữ Mỹ
 CHEER = "en-US-AnaNeural"     # giọng bé gái Mỹ, dùng cho lời khen
 UI = ("world-map open-book sparkles coin fire speaker-high-volume turtle locked red-heart star crown bullseye "
       "artist-palette crayon rainbow input-numbers abacus game-die trophy wrapped-gift gear t-rex hatching-chick "
-      "counterclockwise-arrows-button balloon puzzle-piece input-latin-letters glowing-star palm-tree spiral-shell").split()
+      "counterclockwise-arrows-button balloon puzzle-piece input-latin-letters glowing-star palm-tree spiral-shell "
+      "video-game musical-notes muted-speaker desert-island fork-and-knife-with-plate").split()
 
 src = (ROOT / "js/data.js").read_text(encoding="utf-8")
 rows = [l.strip().strip("`,;").split("|") for l in src.splitlines()
@@ -33,6 +34,9 @@ for en, *_r in rows:
 for l, en, *_r in abc:
     clips[f"l_{l}"] = (l.upper() + ".", VOICE, "-8%")
     clips.setdefault(f"w_{en}", (en.capitalize() + ".", VOICE, "-8%"))
+for w, art in re.findall(r"(\w+):'(an?|some)'", re.search(r"const WANT = \{(.*?)\}", src, re.S).group(1)):
+    clips[f"f_{w}"] = (f"Can I have {art} {w}, please?", CHEER, "-10%")
+clips |= {"d_yum": ("Yummy! Thank you!", CHEER, "+0%"), "d_no": ("No, thank you.", CHEER, "+0%"), "d_full": ("I'm full! Thank you!", CHEER, "+0%")}
 for i, p in enumerate(praise):
     clips[f"p_{i}"] = (p, CHEER, "+0%")
 

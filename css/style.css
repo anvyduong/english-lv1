@@ -156,6 +156,38 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .hp .bar{height:18px;background:rgba(255,255,255,.6)}.hp .bar i{background:var(--coral)}
 .hearts{display:flex;margin-top:8px}.hearts img{width:26px;height:26px}.hearts img.o{filter:grayscale(1);opacity:.35}
 
+/* hiệu ứng */
+.fx{position:fixed;z-index:15;pointer-events:none;font-style:normal}.fx.dot{width:14px;height:14px;border-radius:50%}
+.fx.shout{font:700 clamp(34px,9vw,54px)/1 var(--en);color:#fff;-webkit-text-stroke:9px var(--coral);paint-order:stroke fill;white-space:nowrap}
+.fx.ball{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#fff6b0 20%,#ffb52e 50%,#e8432f 75%);box-shadow:0 0 0 7px rgba(255,140,40,.35)}
+.fx.goo{background:radial-gradient(circle at 40% 40%,#f1e0ff 15%,#a06cf0 55%,#5a2f9e 80%);box-shadow:0 0 0 7px rgba(140,90,240,.3)}
+.fx.bite .pic{width:90px;height:90px}
+.prog{position:relative;overflow:visible;margin:0 18px}.rider{position:absolute;top:50%;width:46px;margin:-34px 0 0 -23px;transition:left .3s}.rider .dragon{display:block;width:100%}
+.hop{animation:hop .5s}@keyframes hop{35%{transform:translateY(-16px) rotate(-8deg)}70%{transform:translateY(0) scaleY(.88)}}
+.fever .prog i{background:linear-gradient(90deg,#ff5d4d,#ffc93d,#4fc36b,#1f9fe0,#a06cf0)}.fever .combo{color:var(--coral2);font-size:19px}
+.hud .snd2{width:44px;height:44px;border-radius:14px;margin-left:4px}.snd2 img{width:28px;height:28px}
+.hub{--d:#a4d3d3}.lv{white-space:nowrap}.home.today{flex-wrap:nowrap;padding:12px 16px}.home.today .dragon{width:min(24vw,170px);flex:none}.today .btn{padding:8px 16px}.today .stat{font-size:16px;line-height:1.35}
+@media(max-width:520px){.hud{gap:8px}.hud .fire{display:none}.hud .btn{padding:6px 12px}}
+
+/* bay cùng rồng */
+.fly{touch-action:none}.fly::after{height:84px}.fly .goal{top:6px}.goal>*{flex:none}.fly .goal .hearts{margin:0}.fly .goal .hearts img{flex:none}.flyer{position:absolute;left:3%;width:clamp(84px,20vw,150px);height:29%;display:grid;place-items:center;transition:top .25s ease-out;z-index:2}
+.flyer .dragon{max-width:100%;height:100%;max-height:170px}.wave{position:absolute;inset:0 auto 0 0;width:clamp(84px,20vw,140px)}
+.bub{position:absolute;height:29%;width:100%;display:grid;place-items:center}.bub::before{content:"";position:absolute;width:min(100%,20vh);aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.82);border:4px solid #fff}
+.bub .pic{position:relative;width:min(68%,13vh);height:auto;aspect-ratio:1;object-fit:contain}.bub.eat{animation:burst .3s forwards}.bub.right::before{background:#c9f5cf;border-color:var(--ok)}
+.tip{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-weight:700;z-index:3}
+
+/* cho rồng ăn */
+.eater{display:flex;align-items:center;justify-content:center;gap:4px;width:100%}.eater .dragon{height:min(34vh,270px);width:auto;transform-origin:50% 100%}.munch{animation:munch .3s 5}@keyframes munch{50%{transform:scale(1.07,.93)}}
+.think{background:#fff;border-radius:28px;padding:14px 18px;display:grid;justify-items:center;gap:6px;align-self:start;position:relative}.think .en{font-size:22px}.think::after{content:"";position:absolute;right:-14px;bottom:18px;border:10px solid transparent;border-left-color:#fff}
+@media(max-width:520px){.feed .choices{grid-template-columns:repeat(2,minmax(0,1fr))}.feed .tile .pic{width:min(100%,12vh)}}
+
+/* đảo của con */
+.isle-me{background:var(--deep)}.isle-me h2{color:#fff}.land{isolation:isolate;position:relative;flex:1;overflow:hidden}
+.mine{position:absolute;left:50%;top:60%;width:min(24vw,150px);transform:translate(-50%,-50%);z-index:61}
+.it{position:absolute;width:calc(min(17vw,112px)*var(--s));transform:translate(-50%,-50%);touch-action:none}.it>*{display:block;width:100%;height:auto;pointer-events:none}.it.hop>*{animation:hop .5s}
+.tip2{color:#fff;font-size:14px;text-align:center;padding:6px 16px 0}.tray{display:flex;gap:10px;overflow-x:auto;padding:10px var(--sr) max(12px,env(safe-area-inset-bottom)) var(--sl)}
+.tray button{flex:none;width:72px;height:72px;border-radius:18px;background:#fff;padding:7px}.tray button>*{width:100%;height:100%;object-fit:contain}
+
 /* kết quả */
 .res{background:var(--deep);color:#fff}
 .res .fill{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:16px;text-align:center;position:relative}

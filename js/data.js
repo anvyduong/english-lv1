@@ -189,6 +189,9 @@ z|zebra|zebra|しまうま|ngựa vằn`.split('\n').map(l => { const [l1,en,pic
 const HATS = [['ribbon',30],['billed-cap',50],['sunflower',70],['womans-hat',90],['top-hat',120],
   ['rescue-workers-helmet',150],['graduation-cap',200],['glowing-star',260],['crown',350]];
 
+// Món rồng con xin ăn (audio/f_<từ>.mp3): từ -> mạo từ
+const WANT = {apple:'an',banana:'a',orange:'an',grapes:'some',peach:'a',lemon:'a',melon:'some',cherry:'a',strawberry:'a',pineapple:'some',
+  egg:'an',milk:'some',rice:'some',bread:'some',cake:'some',pizza:'some',candy:'some',cheese:'some',cookie:'a',sandwich:'a'};
 const PRAISE = ['Great job!','Excellent!','You did it!','Awesome!'];
 
 // Chữ giao diện: [Nhật, Việt]
@@ -197,7 +200,7 @@ const T = {
   sub:['ドラゴンと いっしょに えいごの ぼうけん！','Cùng rồng con phiêu lưu tiếng Anh!'],
   start:['ぼうけんに でかける','Bắt đầu phiêu lưu'],
   other:['Tiếng Việt','日本語'],
-  map:['ちず','Bản đồ'], review:['ふくしゅう','Ôn tập'], book:['ずかん','Từ điển'],
+  map:['ちず','Bản đồ'], review:['あそぶ','Chơi'], book:['ずかん','Từ điển'],
   friends:['なかま','Bạn bè'], room:['ドラゴン','Rồng con'],
   abc:['ABCビーチ','Bãi biển ABC'], abcHow:['もじを タッチして おとを きこう','Chạm vào chữ để nghe âm'],
   abcQuiz:['ABCクイズに ちょうせん','Thử thách đố chữ ABC'], abcQ:['きこえた もじは どれ？','Con nghe thấy chữ nào?'],
@@ -224,5 +227,10 @@ const T = {
   load:['よみこむ','Nạp mã'], paste:['セーブコードを はる','Dán mã lưu vào đây'], bad:['コードが ただしくありません','Mã không đúng'], loaded:['よみこみました','Đã nạp'],
   reset:['さいしょから やりなおす','Xóa tiến độ, chơi lại từ đầu'], reset2:['ほんとうに けす？ もういちど おしてね','Xóa thật chứ? Bấm lần nữa'],
   close:['とじる','Đóng'], quit:['やめる','Thoát'], rest:['20ぷん がんばったね！ とおくを みて めを やすめよう','Con đã chơi 20 phút rồi! Nhìn ra xa cho mắt nghỉ nhé'],
+  fly:['ドラゴン フライト','Bay cùng rồng'], flyD:['きこえた えに むかって とぼう','Nghe rồi bay vào đúng hình'], flyQ:['タッチした ところへ とぶよ','Chạm vào đâu, rồng bay tới đó'],
+  best2:['さいこう きろく','Kỷ lục'], rec:['しんきろく！','Kỷ lục mới!'], pts:['てん','điểm'],
+  feed:['ごはんタイム','Cho rồng ăn'], feedD:['ドラゴンの えいごを きいて たべものを あげよう','Nghe rồng xin món gì rồi cho ăn'], feedQ:['なにが たべたいのかな？','Rồng muốn ăn gì nhỉ?'], egg:['たまごが かえったら あそべるよ（レベル2）','Trứng nở mới chơi được (cấp 2)'], full:['おなか いっぱい！ ありがとう！','No rồi! Cảm ơn nhé!'],
+  isle:['わたしの しま','Đảo của con'], isleD:['おぼえた ことばで しまを かざろう','Trang trí đảo bằng những từ đã học'], isleH:['したの えを タッチして おく・ゆびで うごかす・したに もどすと かたづけ','Chạm hình bên dưới để đặt, kéo để di chuyển, kéo xuống dưới để cất'], isleFull:['しまが いっぱいだよ','Đảo đã đầy rồi'],
+  deco:['「わたしの しま」の かざりが ふえたよ！','Có đồ mới để trang trí "Đảo của con"!'], need5:['ことばを 5つ おぼえると あそべるよ','Học 5 từ là chơi được'], music:['おんがく','Nhạc nền'], bonus:['れんぞく ボーナス','Thưởng chuỗi đúng'],
   combo:['れんぞく','liên tiếp'], yes:['せいかい！','Đúng rồi!'], no:['おしい！','Suýt đúng!'], lv:['レベル','Cấp']
 };

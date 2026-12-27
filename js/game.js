@@ -11,11 +11,12 @@ const KEY = 'kotoba-island-v1';
 const num = (v, max = 1e7) => Number.isFinite(+v) ? Math.min(max, Math.max(0, Math.floor(+v))) : 0;
 function clean(o) {               // chỉ nhận dữ liệu hợp lệ (mã lưu có thể bị dán sai)
   o = o && typeof o === 'object' ? o : {};
-  const s = { v:1, lang:o.lang === 'vi' ? 'vi' : 'ja', xp:num(o.xp), coins:num(o.coins), streak:num(o.streak), day:num(o.day), abc:num(o.abc, 3), open:!!o.open, stars:{}, w:{}, hats:[], hat:'' };
+  const s = { v:1, lang:o.lang === 'vi' ? 'vi' : 'ja', xp:num(o.xp), coins:num(o.coins), streak:num(o.streak), day:num(o.day), abc:num(o.abc, 3), open:!!o.open, music:o.music !== false, best:num(o.best), deco:[], stars:{}, w:{}, hats:[], hat:'' };
   for (const t of THEMES) s.stars[t.id] = [0,1,2,3,4,5].map(i => num(o.stars?.[t.id]?.[i], 3));
   for (const id in WORDS) { const x = o.w?.[id]; if (x) s.w[id] = { b:num(x.b, 5), t:num(x.t) }; }
   for (const [h] of HATS) if (Array.isArray(o.hats) && o.hats.includes(h)) s.hats.push(h);
   if (s.hats.includes(o.hat)) s.hat = o.hat;
+  if (Array.isArray(o.deco)) for (const d of o.deco.slice(0, 40)) if (d && (Object.hasOwn(WORDS, d.id) || /^m(\d|1[01])$/.test(d.id))) s.deco.push({ id:d.id, x:num(d.x, 97), y:num(d.y, 97) });
   return s;
 }
 let S;
@@ -38,11 +39,28 @@ const me = () => dragon(stageOf(level().l), S.hat);
 
 /* ---------- âm thanh ---------- */
 const voice = new Audio();
-let ac, vtok = 0, vend = null;
+/* ---------- nhạc nền: chỉ ở bản đồ và trò chơi, tự tắt khi đang đọc tiếng Anh ---------- */
+const TUNES = {
+  menu:[.29,[72,0,76,0,79,0,76,0,77,0,81,0,79,0,0,0,76,0,79,0,77,0,74,0,76,74,72,0,67,0,0,0],[48,55,53,57,55,50,48,55]],
+  boss:[.19,[69,0,69,72,0,71,69,0,67,0,67,71,0,69,67,0,65,0,65,69,0,67,65,0,64,0,68,0,71,0,68,0],[45,45,43,43,41,41,40,40]],
+  fly:[.2,[79,0,76,79,0,84,0,79,81,0,77,81,0,84,0,81,79,0,76,79,0,84,0,83,81,79,77,76,74,0,67,0],[48,48,53,53,48,48,55,55]] };
+let ac, mg, cur = '', step = 0, at = 0;
+function ctx() { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); mg = ac.createGain(); mg.connect(ac.destination); } if (ac.state !== 'running') ac.resume(); return ac; }
+function note(m, s, len, vol, type) {
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = 440 * 2 ** ((m - 69) / 12);
+  g.gain.setValueAtTime(.0001, s); g.gain.linearRampToValueAtTime(vol, s + .015); g.gain.exponentialRampToValueAtTime(.0001, s + len); o.connect(g).connect(mg); o.start(s); o.stop(s + len + .02);
+}
+function tune(n) { if (cur === n) return; cur = n; step = 0; at = 0; if (n) try { ctx(); } catch {} }
+const duck = quiet => { try { mg?.gain.setTargetAtTime(quiet ? 0 : 1, ac.currentTime, quiet ? .02 : .25); } catch {} };
+setInterval(() => {
+  if (!cur || !S.music || !ac || ac.state !== 'running' || document.hidden) { at = 0; return; }
+  const [d, lead, bass] = TUNES[cur]; if (at < ac.currentTime) at = ac.currentTime + .05;
+  while (at < ac.currentTime + .35) { const i = step++ % 32; if (lead[i]) note(lead[i], at, d * 1.8, .045, 'triangle'); if (i % 4 === 0) note(bass[i / 4], at, d * 3.6, .05, 'sine'); at += d; }
+}, 100);
+let vtok = 0, vend = null;
 function sfx(k) {
   try {
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-    if (ac.state !== 'running') ac.resume();
+    ctx();
     const seq = { ok:[[660,0],[880,.09]], no:[[240,0],[190,.12]], tap:[[520,0]], pop:[[900,0],[300,.04]], win:[[523,0],[659,.12],[784,.24],[1047,.36]], lv:[[523,0],[784,.1],[1047,.2],[1319,.3],[1568,.4]], coin:[[988,0],[1319,.07]] }[k];
     for (const [f, d] of seq) {
       const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + d;
@@ -56,8 +74,8 @@ function sfx(k) {
 function say(file, text, rate = 1) {
   const my = ++vtok; vend?.();                 // kết thúc lượt đọc trước
   return new Promise(res => {
-    const end = () => { clearTimeout(guard); res(my === vtok); };
-    vend = end;
+    const end = () => { clearTimeout(guard); if (my === vtok) duck(false); res(my === vtok); };
+    vend = end; duck(true);
     const guard = setTimeout(end, 7000);
     const fallback = () => {
       if (my !== vtok || !window.speechSynthesis) return end();
@@ -71,7 +89,7 @@ function say(file, text, rate = 1) {
 }
 const sayW = (w, r) => say('w_' + w.en, w.en, r);
 const sayS = w => say('s_' + w.en, w.s);
-const hush = () => { vtok++; voice.pause(); };
+const hush = () => { vtok++; voice.pause(); duck(false); };
 const preload = ws => ws.forEach(w => { const a = new Audio(); a.preload = 'auto'; a.src = `audio/w_${w.en}.mp3`; if (/^[a-z]/.test(w.pic)) new Image().src = `img/${w.pic}.webp`; });
 
 /* ---------- chuyển màn ---------- */
@@ -103,12 +121,13 @@ const flip = () => { S.lang = S.lang === 'vi' ? 'ja' : 'vi'; save(); };
 const isOpen = i => S.open || i === 0 || S.stars[THEMES[i - 1].id][5] > 0;
 const alive = () => S.day >= today() - 1 ? S.streak : 0;
 function frame(cur, cls, body, redraw) {
-  const L = level(), n = [['map','world-map',map],['review','counterclockwise-arrows-button',review],['book','open-book',book],['friends','red-heart',friends],['room','t-rex',room]];
+  const L = level(), n = [['map','world-map',map],['review','video-game',review],['book','open-book',book],['friends','red-heart',friends],['room','t-rex',room]];
   show(`<div class="screen"><header class="hud"><div class="me">${me()}</div><div class="lv">${t('lv')} ${L.l}<div class="bar"><i style="width:${L.xp / L.need * 100}%"></i></div></div>
-    <div class="pill" aria-label="${alive()} ${t('streak')}">${img('fire')}${alive()}</div><div class="pill">${img('coin')}${S.coins}</div><button class="btn alt sm" id="lang">${S.lang === 'vi' ? '日本語' : 'Việt'}</button></header>
+    <div class="pill fire" aria-label="${alive()} ${t('streak')}">${img('fire')}${alive()}</div><div class="pill">${img('coin')}${S.coins}</div><button class="x snd2" id="mus" aria-label="${t('music')}" aria-pressed="${S.music}">${img(S.music ? 'musical-notes' : 'muted-speaker')}</button><button class="btn alt sm" id="lang">${S.lang === 'vi' ? '日本' : 'Việt'}</button></header>
     <main class="fill ${cls}">${body}</main><nav class="nav">${n.map(([k, i]) => `<button data-k="${k}" ${k === cur ? 'aria-current="page"' : ''}>${img(i)}${t(k)}</button>`).join('')}</nav></div>`);
   $$('.nav button').forEach((b, i) => on(b, () => { sfx('tap'); n[i][2](); }));
-  on($('#lang'), () => { flip(); redraw(); });
+  on($('#lang'), () => { flip(); redraw(); }); tune('menu');
+  on($('#mus'), () => { S.music = !S.music; save(); redraw(); });
 }
 
 function map() {
@@ -143,7 +162,7 @@ function stages(i) {
   show(`<div class="screen th" style="--c:${th.c};--d:${th.d}"><header class="top"><button class="x" id="bk" aria-label="${t('map')}">${BACK}</button><h2>${nameOf(th)}</h2></header>
     <main class="fill"><div class="wrap stages">${T.st.map((n, k) => { const op = S.open || k === 0 || st[k - 1] > 0;
       return `<button class="stage ${op ? '' : 'locked'} ${k === now && op ? 'now' : ''}" data-k="${k}">${k === 5 ? monster(i) : img(op ? ic[k] : 'locked')}<span><b>${t(n)}</b><small>${t(T.std[k])}</small>${starRow(st[k])}</span></button>`; }).join('')}</div></main></div>`);
-  on($('#bk'), map);
+  on($('#bk'), map); tune('menu');
   $$('.stage').forEach((b, k) => on(b, () => { if (b.classList.contains('locked')) return sfx('no'), toast(t('lockSt')); sfx('tap'); play(i, k); }));
 }
 
@@ -156,14 +175,17 @@ function mark(w, good) {                        // hộp nhớ 0..5: đúng lên
   x.t = today() + (good ? [0,1,2,4,8,16][x.b] : 0); S.w[w.id] = x; save();
 }
 function shell(th, inner, quit) {
-  show(`<div class="screen play" style="--c:${th.c};--d:${th.d}"><header class="top"><button class="x" id="q" aria-label="${t('quit')}">${X}</button><div class="prog"><i style="width:0"></i></div><div class="combo"></div></header>${inner || '<main class="fill"></main>'}</div>`);
-  on($('#q'), quit);
+  show(`<div class="screen play" style="--c:${th.c};--d:${th.d}"><header class="top"><button class="x" id="q" aria-label="${t('quit')}">${X}</button><div class="prog"><i style="width:0"></i><span class="rider">${me()}</span></div><div class="combo"></div></header>${inner || '<main class="fill"></main>'}</div>`);
+  on($('#q'), quit); tune('');
 }
-const prog = p => { $('.prog i').style.width = p * 100 + '%'; };
-const combo = n => { $('.combo').innerHTML = n > 1 ? `${n}<br>${t('combo')}` : ''; };
+const prog = p => { $('.prog i').style.width = p * 100 + '%'; $('.rider').style.left = p * 100 + '%'; };
+const combo = n => {
+  if (n) { const r = $('.rider'); r.classList.remove('hop'); void r.offsetWidth; r.classList.add('hop'); }
+  $('.play')?.classList.toggle('fever', n >= 5);
+  $('.combo').innerHTML = n > 1 ? `${n}<br>${t('combo')}` : ''; };
 
 function play(i, k) {
-  const th = THEMES[i]; missed = new Set(); preload(th.words);
+  const th = THEMES[i]; missed = new Set(); topRun = 0; preload(th.words);
   const tier = i < 3 ? 0 : i < 8 ? 1 : 2, back = () => stages(i);
   const fin = (miss, good = true) => finish({ i, k, miss, good });
   if (k < 2) learn(th, th.words.slice(k * 5, k * 5 + 5), tier, back, fin);
@@ -198,7 +220,7 @@ function quiz(qs, o) {
     $$(':scope > :not(.arena)', box).forEach(e => e.remove());
     const put = h => box.insertAdjacentHTML('beforeend', h);
     const right = async () => {
-      sfx('ok'); done++; run = firstTry ? run + 1 : 0; combo(run); mark(w, firstTry); prog((o.from || 0) + (1 - (o.from || 0)) * done / total);
+      sfx('ok'); done++; run = firstTry ? run + 1 : 0; combo(run); topRun = Math.max(topRun, run); burst($('.tile.good', box) || $('.slots', box)); if (CHEERS[run]) shoutAt($('.tile.good', box) || $('.slots', box), CHEERS[run]); mark(w, firstTry); prog((o.from || 0) + (1 - (o.from || 0)) * done / total);
       const k = tok;
       if (q.type !== 'L' && q.type !== 'A') { await new Promise(r => setTimeout(r, 250)); if (k !== tok) return; await sayW(w); } else await new Promise(r => setTimeout(r, 750));
       if (k !== tok) return; if (o.hook?.(true, w)) return;
@@ -264,7 +286,7 @@ function balloons(th, tier, back, fin) {
     b.addEventListener('animationend', e => { if (e.target === b) b.remove(); });
     const hit = () => {
       if (busy || b.classList.contains('gone')) return;
-      if (x === w) { busy = true; b.classList.add('gone'); sfx('pop'); setTimeout(() => sfx('ok'), 90); mark(w, first); run = first ? run + 1 : 0; combo(run); later(() => b.remove(), 260);
+      if (x === w) { busy = true; b.classList.add('gone'); burst(b); sfx('pop'); setTimeout(() => sfx('ok'), 90); mark(w, first); run = first ? run + 1 : 0; topRun = Math.max(topRun, run); if (CHEERS[run]) shoutAt(b, CHEERS[run]); combo(run); later(() => b.remove(), 260);
         n++; prog(n / order.length); later(() => n < order.length ? target() : fin(miss), 700); }
       else { sfx('no'); run = 0; combo(0); if (first) { miss++; mark(w, false); } first = false; b.classList.remove('wob'); void b.offsetWidth; b.classList.add('wob'); later(() => sayW(w), 350); }
     };
@@ -286,14 +308,14 @@ function pairs(th, tier, back, fin) {
     const c = cards[i]; sfx('tap'); e.classList.add('open'); e.innerHTML = c.p ? pic(c.w) : `<span class="en">${c.w.en}</span>`; sayW(c.w); open.push(i);
     if (open.length < 2) return;
     const [a, b] = open; open = []; tries++;
-    if (cards[a].w === cards[b].w) { done++; run++; combo(run); prog(done / ws.length); mark(c.w, true); later(() => sfx('ok'), 200); els[a].classList.add('done'); els[b].classList.add('done'); if (done === ws.length) later(() => fin(miss), 1100); }
+    if (cards[a].w === cards[b].w) { done++; run++; topRun = Math.max(topRun, run); burst(e); combo(run); prog(done / ws.length); mark(c.w, true); later(() => sfx('ok'), 200); els[a].classList.add('done'); els[b].classList.add('done'); if (done === ws.length) later(() => fin(miss), 1100); }
     else { run = 0; combo(0); if (seen.has(a) && seen.has(b)) miss++; busy = true; later(() => { for (const j of [a, b]) { els[j].classList.remove('open'); els[j].innerHTML = img('sparkles', 'q'); } busy = false; }, 1100); }
     seen.add(a); seen.add(b);
   }));
 }
 
 function boss(th, i, tier, back, fin) {
-  shell(th, '', back);
+  shell(th, '', back); tune('boss');
   const ws = shuf(th.words), kinds = [['L','W','M','L','W','M','L','W','L','W'], ['L','W','S','M','L','W','S','M','L','W'], ['L','S','M','W','S','L','S','M','W','S']][tier];
   let hp = 10, hearts = tier ? 4 : 5; const full = hearts;
   $('.fill').innerHTML = `<div class="arena">${me()}<div class="hp">${S.lang === 'vi' ? th.mvi : th.mja}<div class="bar"><i style="width:100%"></i></div><div class="hearts"></div></div>${monster(i)}</div>`;
@@ -301,9 +323,9 @@ function boss(th, i, tier, back, fin) {
   const hit = s => { const e = $('.arena ' + s); e.classList.remove('hit'); void e.getBoundingClientRect(); e.classList.add('hit'); };
   let hurt = null;
   quiz(ws.map((w, j) => ({ w, type:kinds[j] })), { th, tier, fin, hook(good, w) {
-    if (good) { hp--; $('.hp .bar i').style.width = hp * 10 + '%'; hit('.monster'); hurt = null; return false; }
+    if (good) { hp--; $('.hp .bar i').style.width = hp * 10 + '%'; shoot($('.arena .dragon'), $('.arena .monster'), 'fire').then(() => { if ($('.arena')) { hit('.monster'); burst($('.arena .monster'), 8); } }); hurt = null; return false; }
     if (hurt === w) return false;             // mỗi câu mất nhiều nhất một tim
-    hurt = w; hearts--; hs(); hit('.dragon');
+    hurt = w; hearts--; hs(); shoot($('.arena .monster'), $('.arena .dragon'), 'goo').then(() => $('.arena') && hit('.dragon'));
     if (hearts <= 0) { $$('.tile,.letters button').forEach(b => b.disabled = true); later(() => fin(9, false), 900); return true; }
     return false;
   } });
@@ -315,10 +337,12 @@ function bumpDay() {                             // chuỗi ngày học
   const d = today(); if (S.day === d) return false;
   S.streak = S.day === d - 1 ? S.streak + 1 : 1; S.day = d; return true;
 }
-function finish({ i, k, miss, good, special, dbl }) {
+function finish({ i, k, miss, good, special, dbl, note:extra }) {
+  tune('');
   const again = special || (() => play(i, k)), stars = !good ? 0 : miss === 0 ? 3 : miss <= 2 ? 2 : 1;
   const L0 = level().l; let xp = good ? 30 + stars * 10 + (k === 5 ? 30 : 0) : 10, coins = good ? 5 + stars * 5 + (k === 5 ? 15 : 0) : 2, newFriend = false;
   if (dbl) coins *= 2;
+  const bonus = good && topRun >= 3 ? Math.min(10, topRun) : 0; coins += bonus;
   if (i >= 0 && good) { const st = S.stars[THEMES[i].id]; newFriend = k === 5 && !st[5]; st[k] = Math.max(st[k], stars); }
   if (i === -1 && good) S.abc = Math.max(S.abc, stars);
   S.xp += xp; S.coins += coins; save();
@@ -328,11 +352,11 @@ function finish({ i, k, miss, good, special, dbl }) {
   show(`<div class="screen res"><main class="fill">${hero}<h2>${good ? t('clear') : t('lose')}</h2>${newFriend ? `<p class="note">${(S.lang === 'vi' ? THEMES[i].mvi + ' ' : THEMES[i].mja) + t('bossWin')}</p>` : ''}
     ${good ? `<div class="big" role="img" aria-label="${stars}/3">${[1,2,3].map(n => img('star', n > stars ? 'o' : '')).join('')}</div>` : `<p>${t('loseSub')}</p>`}
     <div class="gain"><span>${img('sparkles')}+${xp}</span><span>${img('coin')}+${coins}</span></div>
-    <div class="bar"><i style="width:${L.xp / L.need * 100}%"></i></div>${up ? `<p class="note">${evo ? t('evo') : t('lvup')} ${t('lv')} ${L.l}</p>` : ''}${rest ? `<p class="note">${t('rest')}</p>` : ''}
+    <div class="bar"><i style="width:${L.xp / L.need * 100}%"></i></div>${up ? `<p class="note">${evo ? t('evo') : t('lvup')} ${t('lv')} ${L.l}</p>` : ''}${extra ? `<p class="note">${extra}</p>` : ''}${bonus ? `<p>${t('bonus')} +${bonus}</p>` : ''}${i >= 0 && good && (k < 2 || newFriend) ? `<p>${t('deco')}</p>` : ''}${rest ? `<p class="note">${t('rest')}</p>` : ''}
     <div class="row">${canNext ? `<button class="btn" id="nx">${t(k < 5 ? 'nextSt' : 'nextIsl')}</button>` : ''}<button class="btn ${canNext ? 'alt' : ''}" id="ag">${t('again')}</button><button class="btn alt" id="mp">${t('toMap')}</button></div></main></div>`);
   if (good) {
     sfx(up ? 'lv' : 'win'); const p = rnd(PRAISE.length); later(() => say('p_' + p, PRAISE[p]), 900);
-    $('.fill').insertAdjacentHTML('beforeend', Array.from({ length:26 }, (_, n) => `<i class="conf" style="left:${rnd(100)}%;background:${['#ffc93d','#ff5d4d','#5fe0d0','#fff','#a88bff'][n % 5]};animation-delay:${rnd(9) / 10}s"></i>`).join(''));
+    $('.fill').insertAdjacentHTML('beforeend', Array.from({ length:26 }, (_, n) => `<i class="conf" style="left:${2 + rnd(92)}%;background:${['#ffc93d','#ff5d4d','#5fe0d0','#fff','#a88bff'][n % 5]};animation-delay:${rnd(9) / 10}s"></i>`).join(''));
   }
   on($('#nx'), () => { sfx('tap'); k < 5 ? play(i, k + 1) : map(); }); on($('#ag'), again); on($('#mp'), map);
 }
@@ -342,24 +366,131 @@ function abc() {
   const th = { c:'#ffe3a3', d:'#b97a1e' };
   show(`<div class="screen th" style="--c:${th.c};--d:${th.d}"><header class="top"><button class="x" id="bk" aria-label="${t('map')}">${BACK}</button><h2>${t('abc')}</h2></header><main class="fill"><div class="wrap"><p class="ask" style="margin-bottom:12px">${t('abcHow')}</p>
     <div class="abc">${ABC.map(a => `<button>${a.l.toUpperCase()} ${a.l}${img(a.pic)}<small>${a.en}</small></button>`).join('')}</div><div class="row"><button class="btn" id="qz">${t('abcQuiz')}</button></div></div></main></div>`);
-  on($('#bk'), map);
+  on($('#bk'), map); tune('menu');
   $$('.abc button').forEach((b, i) => on(b, async () => { $$('.abc .on').forEach(x => x.classList.remove('on')); b.classList.add('on'); const a = ABC[i]; toast(`${a.en} = ${mean(a)}`); if (await say('l_' + a.l, a.l)) say('w_' + a.en, a.en); }));
-  const run = () => { missed = new Set(); shell(th, '', abc); quiz(shuf(ABC).slice(0, 10).map((w, i) => ({ w, type:'A', up:i % 2 === 0 })), { th, tier:1, fin:m => finish({ i:-1, k:0, miss:m, good:true, special:run }) }); };
+  const run = () => { missed = new Set(); shell(th, '', abc); quiz(shuf(ABC).slice(0, 10).map((w, i) => ({ w, type:'A', up:i % 2 === 0 })), { th, tier:1, fin:m => finish({ i:-1, k:0, miss:m, good:true, special:run }) }); topRun = 0; };
   on($('#qz'), run);
 }
 
 /* ---------- ôn tập ---------- */
 function review() {
   const ids = Object.keys(S.w), ok = ids.length >= 5, due = ids.filter(i => S.w[i].t <= today()).length;
-  frame('review', 'page', `<div class="wrap"><div class="home">${me()}<div class="stat"><h2>${t('daily')}</h2><span>${ok ? t('dailyD') : t('dailyNo')}</span><span>${S.day === today() ? t('dailyDone') : t('dailyBonus')}</span>
-    <span><b>${alive()}</b> ${t('streak')}</span>${ok ? `<button class="btn" id="go">${t('start')}</button>` : ''}</div></div></div>`, review);
+  frame('review', 'page', `<div class="wrap"><div class="home today">${me()}<div class="stat"><h2>${t('daily')}</h2><span>${ok ? t('dailyD') : t('dailyNo')}</span><span>${S.day === today() ? t('dailyDone') : t('dailyBonus')}</span>
+    <span><b>${alive()}</b> ${t('streak')}</span>${ok ? `<button class="btn" id="go">${t('start')}</button>` : ''}</div></div>
+    <div class="stages hub">${[['fly','rocket',ok,t('need5'),S.best ? `${t('best2')} ${S.best} ${t('pts')}` : ''],['feed','fork-and-knife-with-plate',level().l > 1,t('egg'),''],['isle','desert-island',ids.length > 0,t('need5'),'']].map(([k, ic, op, why, more]) => `<button class="stage ${op ? '' : 'locked'}" id="g-${k}">${img(op ? ic : 'locked')}<span><b>${t(k)}</b><small>${op ? t(k + 'D') : why}</small>${more ? `<small><b>${more}</b></small>` : ''}</span></button>`).join('')}</div></div>`, review);
+  [['fly', fly], ['feed', feed], ['isle', myIsle]].forEach(([k, f]) => on($('#g-' + k), () => { if ($('#g-' + k).classList.contains('locked')) return sfx('no'); sfx('tap'); f(); }));
   on($('#go'), daily);
 }
 function daily() {
-  missed = new Set();
+  missed = new Set(); topRun = 0;
   const ids = shuf(Object.keys(S.w)).sort((a, b) => (S.w[a].t > today()) - (S.w[b].t > today()) || S.w[a].b - S.w[b].b).slice(0, 10), th = { c:'#8fdce0', d:'#0b6480' };
   preload(ids.map(i => WORDS[i])); shell(th, '', review);
   quiz(shuf(ids).map((id, i) => { const b = S.w[id].b; return { w:WORDS[id], type:b < 2 ? 'LWM'[i % 3] : 'LWMS'[i % 4] }; }), { th, tier:1, fin:m => { const dbl = bumpDay(); finish({ i:-2, k:0, miss:m, good:true, special:daily, dbl }); } });
+}
+
+/* ---------- hiệu ứng ---------- */
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mid = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+function fx(cls, x, y, html, frames, ms) {
+  const e = document.createElement('i'); e.className = 'fx ' + cls; e.style.cssText = `left:${x}px;top:${y}px`; e.innerHTML = html; app.append(e);
+  return e.animate(frames, { duration:ms, easing:'ease-out', fill:'forwards' }).finished.then(() => e.remove(), () => e.remove());
+}
+function burst(el, n = 12) {
+  if (calm || !el) return; const [x, y] = mid(el);
+  for (let i = 0; i < n; i++) { const a = i / n * 6.28 + Math.random(), d = 50 + rnd(70);
+    fx('dot', x, y, '', [{ transform:'translate(-50%,-50%) scale(1.2)', opacity:1 }, { transform:`translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px) scale(.2)`, opacity:0 }], 600).catch(() => {});
+    app.lastChild.style.background = ['#ffc93d','#ff5d4d','#5fe0d0','#fff','#a88bff'][i % 5]; }
+}
+const shoutAt = (el, txt) => { const [x, y] = mid(el); fx('shout', Math.min(innerWidth - 90, Math.max(90, x)), y, txt, calm ? [{ opacity:1 }, { opacity:0 }] : [{ transform:'translate(-50%,-20%) scale(.5)', opacity:1 }, { transform:'translate(-50%,-110%) scale(1.15)', opacity:1, offset:.4 }, { transform:'translate(-50%,-170%) scale(1)', opacity:0 }], 1000); };
+function shoot(from, to, cls) {                 // quả cầu lửa bay từ nhân vật này sang nhân vật kia
+  if (calm) return Promise.resolve(); const [x, y] = mid(from), [u, v] = mid(to);
+  return fx('ball ' + cls, x, y, '', [{ transform:'translate(-50%,-50%) scale(.4)' }, { transform:`translate(calc(-50% + ${(u - x) / 2}px),calc(-50% + ${(v - y) / 2 - 46}px)) scale(1.3)` }, { transform:`translate(calc(-50% + ${u - x}px),calc(-50% + ${v - y}px)) scale(1)` }], 380);
+}
+let topRun = 0;                                 // chuỗi đúng dài nhất trong màn
+const CHEERS = { 3:'Nice!', 5:'Super!', 7:'Amazing!', 10:'Perfect!' };
+
+/* ---------- Bay cùng rồng ---------- */
+const known = () => Object.keys(S.w).map(id => WORDS[id]);
+function fly() {
+  missed = new Set(); topRun = 0; const th = { c:'#49b8ee', d:'#0b6480' }, N = 15;
+  const all = known(), ws = []; while (ws.length < N) ws.push(...shuf(all).sort((a, b) => S.w[a.id].b - S.w[b.id].b).slice(0, 12)); ws.length = N; preload(ws);
+  shell(th, `<main class="sky fly"><div class="goal">${spk('s')}<span class="en"></span><span class="hearts"></span></div><div class="flyer">${me()}</div><p class="tip">${t('flyQ')}</p></main>`, review); tune('fly');
+  const sky = $('.sky'), me1 = $('.flyer'); let lane = 1, n = 0, hearts = 3, miss = 0, run = 0, score = 0, anim, w;
+  const hs = () => { $('.hearts').innerHTML = [1,2,3].map(i => img('red-heart', i > hearts ? 'o' : '')).join(''); }; hs();
+  const go = l => { lane = Math.max(0, Math.min(2, l)); me1.style.top = `${lane * 29 + 13}%`; }; go(1);
+  sky.addEventListener('pointerdown', e => { if (e.target.closest('.snd')) return; const r = sky.getBoundingClientRect(); go(Math.floor(((e.clientY - r.top) / r.height * 100 - 13) / 29)); });
+  const key = e => { if (e.key === 'ArrowUp') go(lane - 1); if (e.key === 'ArrowDown') go(lane + 1); }; addEventListener('keydown', key);
+  const vis = () => { if (anim) document.hidden ? anim.pause() : anim.play(); }; document.addEventListener('visibilitychange', vis);
+  offs.push(() => { removeEventListener('keydown', key); document.removeEventListener('visibilitychange', vis); anim?.cancel(); });
+  on($('#spk'), () => sayW(w));
+  const wave = () => {
+    w = ws[n]; const box = document.createElement('div'); box.className = 'wave';
+    const opts = shuf([w, ...shuf(THEMES.find(x => x.id === w.th).words.filter(x => x !== w)).slice(0, 2)]);
+    box.innerHTML = opts.map((x, i) => `<div class="bub" style="top:${i * 29 + 13}%">${pic(x)}</div>`).join(''); $$('.bub', box).forEach((b, i) => { b.w = opts[i]; });
+    sky.append(box); $('.goal .en').textContent = w.en; sayW(w); prog(n / N);
+    const k = tok; anim = box.animate([{ transform:`translateX(${sky.clientWidth}px)` }, { transform:`translateX(${me1.offsetLeft + me1.offsetWidth * .55}px)` }], { duration:Math.max(3000, 5600 - n * 180), fill:'forwards' });
+    anim.finished.then(() => {
+      if (k !== tok) return; const b = $$('.bub', box)[lane], ok = opts[lane] === w; n++; mark(w, ok);
+      if (ok) { run++; topRun = Math.max(topRun, run); score += 10 + Math.min(run, 10) * 2; sfx('ok'); burst(b); b.classList.add('eat'); if (CHEERS[run]) shoutAt(me1, CHEERS[run]); }
+      else { run = 0; miss++; hearts--; hs(); sfx('no'); me1.classList.remove('shake'); void me1.offsetWidth; me1.classList.add('shake'); $$('.bub', box)[opts.indexOf(w)].classList.add('right'); sayW(w); }
+      combo(run); prog(n / N);
+      later(() => { box.remove(); if (hearts && n < N) return wave(); const rec = score > S.best; if (rec) S.best = score;
+        finish({ i:-3, k:0, miss, good:hearts > 0, special:fly, note:`${score} ${t('pts')}${rec ? ' ・ ' + t('rec') : ''}` }); }, ok ? 550 : 1500);
+    }, () => {});
+  };
+  later(wave, 900);
+}
+
+/* ---------- Cho rồng ăn ---------- */
+function feed() {
+  missed = new Set(); topRun = 0; const th = { c:'#ffd98a', d:'#a35c00' }, foods = Object.keys(WANT).map(id => WORDS[id]);
+  const mine = foods.filter(w => S.w[w.id]), pool = mine.length >= 6 ? mine : foods.filter(w => w.th === 'fruits'), ask = shuf(pool).slice(0, 6); preload(pool);
+  shell(th, `<main class="fill feed"><p class="ask">${t('feedQ')}</p><div class="eater"><div class="think">${spk()}<span class="en"></span></div>${me()}</div><div class="choices" style="--n:4"></div></main>`, review); tune('menu');
+  let n = 0, miss = 0, run = 0, first, lock, w;
+  const hear = () => say('f_' + w.en, `Can I have ${WANT[w.en]} ${w.en}, please?`); on($('#spk'), hear);
+  const next = () => {
+    w = ask[n]; first = true; lock = false; prog(n / ask.length); $('.think .en').textContent = `${w.en}`;
+    const opts = shuf([w, ...shuf(pool.filter(x => x !== w)).slice(0, 3)]);
+    $('.choices').innerHTML = opts.map((x, i) => `<button class="tile" aria-label="${i + 1}">${pic(x)}</button>`).join(''); later(hear, 250);
+    $$('.tile').forEach((b, i) => on(b, async () => {
+      if (lock || b.classList.contains('bad')) return; const x = opts[i], k = tok, d = $('.eater .dragon');
+      if (x === w) {
+        lock = true; n++; run = first ? run + 1 : 0; topRun = Math.max(topRun, run); combo(run); if (S.w[w.id]) mark(w, first); prog(n / ask.length);
+        const [a, c] = mid(b), [u, v] = mid(d); b.style.visibility = 'hidden';
+        if (!calm) await fx('bite', a, c, pic(w), [{ transform:'translate(-50%,-50%)' }, { transform:`translate(calc(-50% + ${u - a}px),calc(-50% + ${v - c}px)) scale(.3)` }], 450);
+        if (k !== tok) return; sfx('ok'); burst(d, 9); d.classList.add('munch'); await say(n < ask.length ? 'd_yum' : 'd_full', n < ask.length ? 'Yummy! Thank you!' : "I'm full! Thank you!");
+        if (k !== tok) return; d.classList.remove('munch');
+        n < ask.length ? next() : finish({ i:-4, k:0, miss, good:true, special:feed, note:t('full') });
+      } else { sfx('no'); b.classList.add('bad'); run = 0; combo(0); if (first) { miss++; if (S.w[w.id]) mark(w, false); } first = false; if (await say('d_no', 'No, thank you.') && k === tok && !lock) hear(); }
+    }));
+  };
+  next();
+}
+
+/* ---------- Đảo của con ---------- */
+const MAXDECO = 40;
+function myIsle() {
+  const tray = [...THEMES.map((x, i) => S.stars[x.id][5] ? 'm' + i : '').filter(Boolean), ...known().filter(w => /^[a-z]/.test(w.pic)).map(w => w.id)];
+  const face = id => WORDS[id] ? pic(WORDS[id]) : monster(+id.slice(1));
+  show(`<div class="screen isle-me"><header class="top"><button class="x" id="bk" aria-label="${t('review')}">${BACK}</button><h2>${t('isle')}</h2></header><main class="land">${SCENE}<div class="mine">${me()}</div></main><p class="tip2">${t('isleH')}</p><div class="tray">${tray.map(id => `<button data-id="${id}" aria-label="${WORDS[id]?.en || 'friend'}">${face(id)}</button>`).join('')}</div></div>`); tune('menu');
+  on($('#bk'), review); const land = $('.land');
+  const hello = (id, el) => { burst(el, 7); if (WORDS[id]) { sayW(WORDS[id]); toast(`${WORDS[id].en} = ${mean(WORDS[id])}`); } else { sfx('lv'); el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); } };
+  const add = d => {
+    const e = document.createElement('button'); e.className = 'it'; e.dataset.id = d.id; e.innerHTML = face(d.id); land.append(e);
+    const put = () => { e.style.cssText = `left:${d.x}%;top:${d.y}%;z-index:${Math.round(d.y) + 1};--s:${(.55 + d.y / 110).toFixed(2)}`; }; put();
+    let p = null;
+    e.addEventListener('pointerdown', ev => { e.setPointerCapture(ev.pointerId); p = { x:ev.clientX, y:ev.clientY, m:false }; });
+    e.addEventListener('pointermove', ev => { if (!p) return; if (!p.m && Math.hypot(ev.clientX - p.x, ev.clientY - p.y) < 7) return; p.m = true; const r = land.getBoundingClientRect();
+      d.x = Math.max(3, Math.min(97, (ev.clientX - r.left) / r.width * 100)); d.y = Math.max(4, (ev.clientY - r.top) / r.height * 100); put(); });
+    const up = () => { if (!p) return; const m = p.m; p = null; if (!m) return hello(d.id, e); d.x = Math.round(d.x); d.y = Math.round(d.y);
+      if (d.y > 98) { S.deco.splice(S.deco.indexOf(d), 1); e.remove(); sfx('pop'); } save(); };
+    e.addEventListener('pointerup', up); e.addEventListener('pointercancel', up);
+    return e;
+  };
+  S.deco.forEach(add);
+  $$('.tray button').forEach(b => on(b, () => { if (S.deco.length >= MAXDECO) return sfx('no'), toast(t('isleFull'));
+    const d = { id:b.dataset.id, x:18 + rnd(64), y:58 + rnd(28) }; S.deco.push(d); save(); sfx('tap'); hello(d.id, add(d)); }));
+  on($('.mine'), () => { sfx('lv'); burst($('.mine')); });
 }
 
 /* ---------- từ điển, bạn bè, rồng ---------- */
@@ -398,14 +529,14 @@ function parent() {
   on($('#cl'), () => $('.modal').remove());
 }
 
-document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { hush(); ac?.suspend(); } else if (ac) ac.resume(); });
 document.addEventListener('contextmenu', e => { if (!e.target.closest('textarea,input')) e.preventDefault(); });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
   navigator.serviceWorker.ready.then(() => setTimeout(async () => {      // tải sẵn mọi file để chơi khi mất mạng
     const files = new Set([...ALL.flatMap(w => [`audio/w_${w.en}.mp3`, `audio/s_${w.en}.mp3`, /^[a-z]/.test(w.pic) && `img/${w.pic}.webp`]), ...ABC.flatMap(a => [`audio/l_${a.l}.mp3`, `audio/w_${a.en}.mp3`, `img/${a.pic}.webp`]),
-      ...PRAISE.map((_, i) => `audio/p_${i}.mp3`), ...HATS.map(h => `img/${h[0]}.webp`), ...THEMES.flatMap(x => x.art.map(a => `img/${a}.webp`)),
-      ...'speaker-high-volume turtle star locked red-heart sparkles coin fire balloon puzzle-piece input-latin-letters open-book wrapped-gift counterclockwise-arrows-button t-rex world-map palm-tree spiral-shell'.split(' ').map(n => `img/${n}.webp`)].filter(Boolean));
+      ...PRAISE.map((_, i) => `audio/p_${i}.mp3`), ...Object.keys(WANT).map(w => `audio/f_${w}.mp3`), ...['yum','no','full'].map(d => `audio/d_${d}.mp3`), ...HATS.map(h => `img/${h[0]}.webp`), ...THEMES.flatMap(x => x.art.map(a => `img/${a}.webp`)),
+      ...'speaker-high-volume turtle star locked red-heart sparkles coin fire balloon puzzle-piece input-latin-letters open-book wrapped-gift video-game musical-notes muted-speaker desert-island fork-and-knife-with-plate t-rex world-map palm-tree spiral-shell'.split(' ').map(n => `img/${n}.webp`)].filter(Boolean));
     for (const f of files) { try { await (await fetch(f)).arrayBuffer(); } catch { return; } }
   }, 4000));
 }
