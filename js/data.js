@@ -133,7 +133,95 @@ laugh|わらう|cười|face-with-tears-of-joy|We laugh a lot.|わたしたち�
 dance|おどる|nhảy múa|woman-dancing|Let's dance!|おどろう！|Cùng nhảy nào!
 climb|のぼる|leo trèo|person-climbing|I climb the mountain.|わたしは やまに のぼります。|Tớ leo núi.
 think|かんがえる|suy nghĩ|thinking-face|Let me think.|ちょっと かんがえさせて。|Để tớ nghĩ đã.
-write|かく（じを かく）|viết|writing-hand|I write my name.|わたしは なまえを かきます。|Tớ viết tên mình.`
+write|かく（じを かく）|viết|writing-hand|I write my name.|わたしは なまえを かきます。|Tớ viết tên mình.`,
+people: `
+mom|おかあさん|mẹ|woman|I love my mom.|わたしは おかあさんが だいすきです。|Tớ yêu mẹ.
+dad|おとうさん|bố (ba)|man|My dad is tall.|おとうさんは せが たかいです。|Bố tớ cao.
+baby|あかちゃん|em bé|baby|The baby is sleeping.|あかちゃんは ねています。|Em bé đang ngủ.
+boy|おとこのこ|bạn trai, cậu bé|boy|The boy is happy.|その おとこのこは うれしそうです。|Cậu bé vui vẻ.
+girl|おんなのこ|bạn gái, cô bé|girl|The girl is kind.|その おんなのこは やさしいです。|Cô bé tốt bụng.
+king|おうさま|nhà vua|person-with-crown|The king has a crown.|おうさまは かんむりを もっています。|Nhà vua có vương miện.
+queen|じょおうさま|nữ hoàng|princess|The queen is pretty.|じょおうさまは きれいです。|Nữ hoàng thật đẹp.
+friend|ともだち|bạn bè|people-hugging|You are my friend.|あなたは わたしの ともだちです。|Bạn là bạn của tớ.
+grandma|おばあさん|bà|old-woman|Grandma makes cookies.|おばあさんは クッキーを つくります。|Bà làm bánh quy.
+grandpa|おじいさん|ông|old-man|I walk with Grandpa.|わたしは おじいさんと さんぽします。|Tớ đi dạo với ông.`,
+toys: `
+ball|ボール|quả bóng|soccer-ball|Kick the ball!|ボールを けって！|Đá bóng đi!
+doll|にんぎょう|búp bê|nesting-dolls|This is my doll.|これは わたしの にんぎょうです。|Đây là búp bê của tớ.
+kite|たこ（そらに あげる）|cái diều|kite|The kite is flying.|たこが とんでいます。|Diều đang bay.
+drum|たいこ|cái trống|drum|I play the drum.|わたしは たいこを たたきます。|Tớ đánh trống.
+robot|ロボット|rô-bốt|robot|The robot can talk.|その ロボットは はなせます。|Rô-bốt biết nói.
+piano|ピアノ|đàn piano|musical-keyboard|She plays the piano.|かのじょは ピアノを ひきます。|Bạn ấy chơi đàn piano.
+guitar|ギター|đàn ghi-ta|guitar|My dad has a guitar.|おとうさんは ギターを もっています。|Bố tớ có đàn ghi-ta.
+puzzle|パズル|trò xếp hình|puzzle-piece|This puzzle is hard.|この パズルは むずかしいです。|Trò xếp hình này khó.
+balloon|ふうせん|bóng bay|balloon|I have a red balloon.|わたしは あかい ふうせんを もっています。|Tớ có quả bóng bay màu đỏ.
+trumpet|トランペット|kèn trumpet|trumpet|The trumpet is loud.|トランペットの おとは おおきいです。|Tiếng kèn trumpet rất to.`,
+sea: `
+crab|かに|con cua|crab|The crab walks sideways.|かには よこに あるきます。|Con cua đi ngang.
+seal|あざらし|hải cẩu|seal|The seal is round.|その あざらしは まるいです。|Hải cẩu tròn vo.
+shark|さめ|cá mập|shark|The shark has big teeth.|その さめの はは おおきいです。|Cá mập có răng to.
+squid|いか|con mực|squid|A squid has ten arms.|いかの うでは 10ぽんです。|Con mực có mười cánh tay.
+whale|くじら|cá voi|spouting-whale|The whale is very big.|くじらは とても おおきいです。|Cá voi rất to.
+shrimp|えび|con tôm|shrimp|The shrimp is small.|その えびは ちいさいです。|Con tôm nhỏ.
+turtle|かめ|con rùa|turtle|The turtle is slow.|かめは おそいです。|Con rùa chậm chạp.
+dolphin|いるか|cá heo|dolphin|The dolphin can jump.|いるかは ジャンプできます。|Cá heo biết nhảy.
+octopus|たこ（うみの いきもの）|bạch tuộc|octopus|The octopus has eight arms.|たこの うでは 8ほんです。|Bạch tuộc có tám cánh tay.
+penguin|ペンギン|chim cánh cụt|penguin|Penguins can swim.|ペンギンは およげます。|Chim cánh cụt biết bơi.`,
+veggies: `
+corn|とうもろこし|bắp ngô|ear-of-corn|The corn is sweet.|その とうもろこしは あまいです。|Bắp ngô ngọt.
+onion|たまねぎ|hành tây|onion|Onions make me cry.|たまねぎを きると なみだが でます。|Hành tây làm tớ chảy nước mắt.
+carrot|にんじん|cà rốt|carrot|Rabbits like carrots.|うさぎは にんじんが すきです。|Thỏ thích cà rốt.
+potato|じゃがいも|khoai tây|potato|I wash the potato.|わたしは じゃがいもを あらいます。|Tớ rửa củ khoai tây.
+tomato|トマト|cà chua|tomato|The tomato is red.|その トマトは あかいです。|Quả cà chua màu đỏ.
+garlic|にんにく|tỏi|garlic|Garlic smells strong.|にんにくは においが つよいです。|Tỏi có mùi nồng.
+lettuce|レタス|rau xà lách|leafy-green|I put lettuce in my sandwich.|サンドイッチに レタスを いれます。|Tớ cho xà lách vào bánh mì kẹp.
+broccoli|ブロッコリー|súp lơ xanh|broccoli|Broccoli is green.|ブロッコリーは みどりいろです。|Súp lơ màu xanh lá.
+cucumber|きゅうり|dưa chuột (dưa leo)|cucumber|The cucumber is long.|その きゅうりは ながいです。|Quả dưa chuột dài.
+mushroom|きのこ|cây nấm|mushroom|I found a mushroom!|きのこを みつけた！|Tớ tìm thấy cây nấm!`,
+feelings: `
+hot|あつい|nóng|hot-face|I am hot.|わたしは あついです。|Tớ nóng quá.
+sad|かなしい|buồn|disappointed-face|Are you sad?|かなしいの？|Bạn buồn à?
+sick|ぐあいが わるい|bị ốm (bệnh)|face-with-thermometer|I am sick today.|きょうは ぐあいが わるいです。|Hôm nay tớ bị ốm.
+cold|さむい|lạnh|cold-face|I am cold.|わたしは さむいです。|Tớ lạnh quá.
+cool|かっこいい|ngầu|smiling-face-with-sunglasses|You look cool!|かっこいいね！|Trông bạn ngầu quá!
+happy|うれしい|vui|grinning-face-with-big-eyes|I am happy.|わたしは うれしいです。|Tớ vui lắm.
+angry|おこっている|tức giận|pouting-face|Don't be angry.|おこらないで。|Đừng giận nhé.
+hungry|おなかが すいた|đói bụng|drooling-face|I am hungry.|おなかが すきました。|Tớ đói bụng rồi.
+sleepy|ねむい|buồn ngủ|yawning-face|The baby is sleepy.|あかちゃんは ねむいです。|Em bé buồn ngủ.
+scared|こわい|sợ hãi|face-screaming-in-fear|I am not scared.|わたしは こわくないです。|Tớ không sợ đâu.`,
+zoo: `
+tiger|とら|con hổ (cọp)|tiger-face|The tiger is strong.|とらは つよいです。|Con hổ rất khỏe.
+panda|パンダ|gấu trúc|panda|The panda is black and white.|パンダは しろと くろです。|Gấu trúc có màu đen và trắng.
+koala|コアラ|gấu túi koala|koala|The koala sleeps a lot.|コアラは たくさん ねます。|Gấu koala ngủ rất nhiều.
+zebra|しまうま|ngựa vằn|zebra|The zebra has stripes.|しまうまには しまが あります。|Ngựa vằn có sọc.
+camel|らくだ|lạc đà|two-hump-camel|The camel walks in the desert.|らくだは さばくを あるきます。|Lạc đà đi trong sa mạc.
+snake|へび|con rắn|snake|The snake is long.|その へびは ながいです。|Con rắn dài.
+hippo|かば|hà mã|hippopotamus|The hippo has a big mouth.|かばの くちは おおきいです。|Hà mã có cái miệng to.
+giraffe|きりん|hươu cao cổ|giraffe|The giraffe is tall.|きりんは せが たかいです。|Hươu cao cổ rất cao.
+gorilla|ゴリラ|khỉ đột|gorilla|The gorilla eats bananas.|ゴリラは バナナを たべます。|Khỉ đột ăn chuối.
+elephant|ぞう|con voi|elephant|The elephant has a long nose.|ぞうの はなは ながいです。|Con voi có cái vòi dài.`,
+town: `
+shop|おみせ|cửa hàng|convenience-store|I buy candy at the shop.|おみせで あめを かいます。|Tớ mua kẹo ở cửa hàng.
+park|こうえん|công viên|playground-slide|Let's go to the park!|こうえんへ いこう！|Cùng đi công viên nào!
+hotel|ホテル|khách sạn|hotel|We stay at a hotel.|わたしたちは ホテルに とまります。|Nhà tớ ở khách sạn.
+beach|はまべ|bãi biển|beach-with-umbrella|I play at the beach.|わたしは はまべで あそびます。|Tớ chơi ở bãi biển.
+tower|タワー|tòa tháp|tokyo-tower|The tower is very tall.|その タワーは とても たかいです。|Tòa tháp rất cao.
+castle|おしろ|lâu đài|castle|The king lives in a castle.|おうさまは おしろに すんでいます。|Nhà vua sống trong lâu đài.
+bridge|はし|cây cầu|bridge-at-night|The bridge is long.|その はしは ながいです。|Cây cầu dài.
+station|えき|nhà ga|station|The train is at the station.|でんしゃが えきに います。|Tàu đang ở nhà ga.
+factory|こうじょう|nhà máy|factory|They make cars at the factory.|こうじょうで くるまを つくります。|Người ta làm ô tô ở nhà máy.
+hospital|びょういん|bệnh viện|hospital|The doctor is at the hospital.|おいしゃさんは びょういんに います。|Bác sĩ ở bệnh viện.`,
+jobs: `
+cook|コック（りょうりを する ひと）|đầu bếp|cook|The cook makes pizza.|コックさんが ピザを つくります。|Đầu bếp làm bánh pizza.
+ninja|にんじゃ|ninja|ninja|The ninja is quiet.|にんじゃは しずかです。|Ninja rất lặng lẽ.
+pilot|パイロット|phi công|pilot|The pilot flies a plane.|パイロットは ひこうきを そうじゅうします。|Phi công lái máy bay.
+artist|がか|họa sĩ|artist|The artist paints flowers.|がかは はなの えを かきます。|Họa sĩ vẽ hoa.
+doctor|おいしゃさん|bác sĩ|health-worker|The doctor helps me.|おいしゃさんは わたしを たすけてくれます。|Bác sĩ giúp tớ.
+farmer|のうかの ひと|bác nông dân|farmer|The farmer has ten cows.|のうかの ひとは うしを 10とう かっています。|Bác nông dân có mười con bò.
+police|けいさつ|cảnh sát|police-officer|The police help people.|けいさつは ひとを たすけます。|Cảnh sát giúp đỡ mọi người.
+singer|かしゅ|ca sĩ|singer|The singer has a nice voice.|その かしゅは こえが きれいです。|Ca sĩ có giọng hát hay.
+teacher|せんせい|thầy cô giáo|teacher|My teacher is kind.|わたしの せんせいは やさしいです。|Cô giáo của tớ hiền.
+astronaut|うちゅうひこうし|phi hành gia|astronaut|The astronaut is in space.|うちゅうひこうしは うちゅうに います。|Phi hành gia ở ngoài vũ trụ.`
 };
 
 // id, tên Nhật, tên Việt, màu nền, màu đậm, hình trang trí đảo, tên quái vật (ja, vi)
@@ -149,12 +237,22 @@ const THEMES = [
   ['nature','しぜん','Thiên nhiên','#8edc7a','#23703a',['rainbow','deciduous-tree','hibiscus'],'モクモク','Mokumoku'],
   ['home','おうち','Ngôi nhà','#f7a8b8','#9b3157',['house','bed','key'],'ドアラン','Doaran'],
   ['clothes','ふく','Quần áo','#c3a6ff','#5a37a0',['dress','top-hat','socks'],'フクロン','Fukuron'],
-  ['actions','うごき','Hành động','#ff9f5a','#a13f08',['person-running','woman-dancing','person-climbing'],'ピョンタ','Pyonta']
+  ['actions','うごき','Hành động','#ff9f5a','#a13f08',['person-running','woman-dancing','person-climbing'],'ピョンタ','Pyonta'],
+  // vùng biển mới (từ đảo NEWSEA): mở khi thắng trùm đảo đầu tiên
+  ['people','かぞくと ひと','Gia đình và mọi người','#ffb3c7','#a33a62',['people-hugging','baby','old-man'],'ハートン','Haton'],
+  ['toys','おもちゃと がっき','Đồ chơi, nhạc cụ','#63d6cd','#136f69',['robot','soccer-ball','guitar'],'ピコピコ','Pikopiko'],
+  ['sea','うみの いきもの','Sinh vật biển','#6fb4ff','#1c4f9c',['spouting-whale','octopus','dolphin'],'ザブーン','Zabun'],
+  ['veggies','やさい','Rau củ','#9bd65f','#3f7d14',['carrot','tomato','broccoli'],'ハッパー','Happa'],
+  ['feelings','きもちと ようす','Cảm xúc','#ffdc62','#8f6200',['grinning-face-with-big-eyes','pouting-face','hot-face'],'ニコプン','Nikopun'],
+  ['zoo','どうぶつえん','Sở thú','#e0a56e','#7d4a1f',['elephant','giraffe','panda'],'ドシドシ','Doshidoshi'],
+  ['town','まち','Thị trấn','#aab6d0','#434e6b',['tokyo-tower','castle','station'],'ビルゴン','Birugon'],
+  ['jobs','おしごと','Nghề nghiệp','#f59aa8','#962b45',['astronaut','police-officer','cook'],'ハタラキン','Hatarakin']
 ].map(([id,ja,vi,c,d,art,mja,mvi]) => ({id,ja,vi,c,d,art,mja,mvi,
   words: RAW[id].trim().split('\n').map(l => {
     const [en,wja,wvi,pic,s,sja,svi] = l.trim().split('|');
     return {id:en, en, ja:wja, vi:wvi, pic, s, sja, svi, th:id};
   })}));
+const NEWSEA = 12;
 const WORDS = Object.fromEntries(THEMES.flatMap(t => t.words).map(w => [w.id, w]));
 
 // Bảng chữ cái: chữ | từ | hình | Nhật | Việt
@@ -191,7 +289,8 @@ const HATS = [['ribbon',30],['billed-cap',50],['sunflower',70],['womans-hat',90]
 
 // Món rồng con xin ăn (audio/f_<từ>.mp3): từ -> mạo từ
 const WANT = {apple:'an',banana:'a',orange:'an',grapes:'some',peach:'a',lemon:'a',melon:'some',cherry:'a',strawberry:'a',pineapple:'some',
-  egg:'an',milk:'some',rice:'some',bread:'some',cake:'some',pizza:'some',candy:'some',cheese:'some',cookie:'a',sandwich:'a'};
+  egg:'an',milk:'some',rice:'some',bread:'some',cake:'some',pizza:'some',candy:'some',cheese:'some',cookie:'a',sandwich:'a',
+  corn:'some',carrot:'a',potato:'a',tomato:'a',lettuce:'some',broccoli:'some',cucumber:'a',mushroom:'a'};
 const PRAISE = ['Great job!','Excellent!','You did it!','Awesome!'];
 
 // Chữ giao diện: [Nhật, Việt]
@@ -214,6 +313,7 @@ const T = {
   lose:['おしい！ もういちど やってみよう','Tiếc quá! Thử lại nào'], loseSub:['まちがえた ことばを ずかんで みると つよくなるよ','Xem lại từ sai trong Từ điển để mạnh hơn nhé'],
   again:['もういちど','Chơi lại'], toMap:['ちずへ','Về bản đồ'], nextSt:['つぎの ステージ','Màn tiếp theo'], nextIsl:['つぎの しまへ','Sang đảo mới'],
   lvup:['レベルアップ！','Lên cấp!'], evo:['ドラゴンが せいちょうした！','Rồng con đã lớn lên!'],
+  sea2:['あたらしい うみ','Vùng biển mới'], sea2D:['8つの しまが みつかったよ！ いってみよう','Tìm thấy 8 hòn đảo mới! Đi xem nào'], lock2:['さいしょの しまの ボスに かつと ひらくよ','Thắng trùm đảo đầu tiên để mở'],
   lock:['まえの しまの ボスに かつと ひらくよ','Thắng trùm đảo trước để mở'], lockSt:['まえの ステージを クリアしてね','Hãy qua màn trước đã'],
   daily:['きょうの チャレンジ','Thử thách hôm nay'], dailyD:['にがてな ことばを 10もん ふくしゅう','Ôn 10 câu, ưu tiên từ con hay quên'],
   dailyDone:['きょうの ボーナスは もらったよ。まだ れんしゅう できるよ！','Hôm nay đã nhận thưởng rồi. Vẫn luyện thêm được!'],

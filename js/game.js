@@ -16,7 +16,7 @@ function clean(o) {               // chỉ nhận dữ liệu hợp lệ (mã l�
   for (const id in WORDS) { const x = o.w?.[id]; if (x) s.w[id] = { b:num(x.b, 5), t:num(x.t) }; }
   for (const [h] of HATS) if (Array.isArray(o.hats) && o.hats.includes(h)) s.hats.push(h);
   if (s.hats.includes(o.hat)) s.hat = o.hat;
-  if (Array.isArray(o.deco)) for (const d of o.deco.slice(0, 40)) if (d && (Object.hasOwn(WORDS, d.id) || /^m(\d|1[01])$/.test(d.id))) s.deco.push({ id:d.id, x:num(d.x, 97), y:num(d.y, 97) });
+  if (Array.isArray(o.deco)) for (const d of o.deco.slice(0, 40)) if (d && (Object.hasOwn(WORDS, d.id) || /^m\d+$/.test(d.id) && +d.id.slice(1) < THEMES.length)) s.deco.push({ id:d.id, x:num(d.x, 97), y:num(d.y, 97) });
   return s;
 }
 let S;
@@ -118,7 +118,7 @@ function title() {
 const flip = () => { S.lang = S.lang === 'vi' ? 'ja' : 'vi'; save(); };
 
 /* ---------- khung chính ---------- */
-const isOpen = i => S.open || i === 0 || S.stars[THEMES[i - 1].id][5] > 0;
+const isOpen = i => S.open || i === 0 || S.stars[THEMES[i === NEWSEA ? 0 : i - 1].id][5] > 0;
 const alive = () => S.day >= today() - 1 ? S.streak : 0;
 function frame(cur, cls, body, redraw) {
   const L = level(), n = [['map','world-map',map],['review','video-game',review],['book','open-book',book],['friends','red-heart',friends],['room','t-rex',room]];
@@ -133,9 +133,9 @@ function frame(cur, cls, body, redraw) {
 function map() {
   const cols = innerWidth > 760 ? 3 : 2;
   const cur = Math.max(0, THEMES.findIndex((x, i) => isOpen(i) && !S.stars[x.id][5]));
-  const cells = [{ abc:1 }, ...THEMES];
+  const cells = [{ abc:1 }, ...THEMES], top2 = Math.ceil((NEWSEA + 1) / cols) + 1;      // hàng đầu của vùng biển mới
   const isl = cells.map((x, i) => {
-    const r = Math.floor(i / cols), c = r % 2 ? cols - 1 - i % cols : i % cols, k = i - 1;
+    const k = i - 1, far = k >= NEWSEA, j = far ? k - NEWSEA : i, q = Math.floor(j / cols), c = q % 2 ? cols - 1 - j % cols : j % cols, r = far ? q + top2 : q;
     const pos = `style="grid-column:${c + 1};grid-row:${r + 1}"`;
     if (x.abc) return `<button class="isl" data-i="-1" ${pos}>${island('#ffe9b8', '#e0b060')}<span class="art">${img('input-latin-letters')}${img('palm-tree')}${img('spiral-shell')}</span><span class="sign">${t('abc')}<span>${starRow(S.abc)}</span></span></button>`;
     const op = isOpen(k), sum = S.stars[x.id].reduce((a, b) => a + b, 0);
@@ -143,15 +143,17 @@ function map() {
   }).join('');
   const learned = Object.keys(S.w).length;
   frame('map', 'mapbox', `${learned >= 5 && S.day !== today() ? `<button class="banner" id="daily">${img('wrapped-gift')}<span><b>${t('daily')}</b><small>${t('dailyBonus')}</small></span></button>` : ''}
-    <div class="isles" style="grid-template-columns:repeat(${cols},minmax(0,1fr))"><svg class="path"></svg>${isl}</div><button class="link" id="par">${t('parent')}</button>`, map);
+    ${isOpen(NEWSEA) && !S.stars[THEMES[NEWSEA].id][0] ? `<button class="banner" id="sea2">${img('world-map')}<span><b>${t('sea2')}</b><small>${t('sea2D')}</small></span></button>` : ''}
+    <div class="isles" style="grid-template-columns:repeat(${cols},minmax(0,1fr))"><svg class="path"></svg>${isl}<h2 class="sea2" style="grid-row:${top2}">${t('sea2')}</h2></div><button class="link" id="par">${t('parent')}</button>`, map);
   const draw = () => {
     const p = $$('.isl').map(e => [e.offsetLeft + e.offsetWidth / 2, e.offsetTop + e.offsetHeight * .5]);
     if (!p.length) return;
-    $('.path').innerHTML = `<polyline points="${p.map(a => a.join()).join(' ')}" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 20" opacity=".9"/>`;
+    $('.path').innerHTML = [p.slice(0, NEWSEA + 1), p.slice(NEWSEA + 1)].map(p => `<polyline points="${p.map(a => a.join()).join(' ')}" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 20" opacity=".9"/>`).join('');
   };
   draw(); const ro = new ResizeObserver(draw); ro.observe($('.isles')); offs.push(() => ro.disconnect());
   let w = innerWidth > 760; const rs = () => { if (w !== innerWidth > 760) map(); }; addEventListener('resize', rs); offs.push(() => removeEventListener('resize', rs));
-  $$('.isl').forEach(b => on(b, () => { const i = +b.dataset.i; if (i < 0) return sfx('tap'), abc(); if (!isOpen(i)) return sfx('no'), toast(t('lock')); sfx('tap'); stages(i); }));
+  $$('.isl').forEach(b => on(b, () => { const i = +b.dataset.i; if (i < 0) return sfx('tap'), abc(); if (!isOpen(i)) return sfx('no'), toast(t(i === NEWSEA ? 'lock2' : 'lock')); sfx('tap'); stages(i); }));
+  on($('#sea2'), () => { sfx('tap'); $('.sea2').scrollIntoView({ behavior:calm ? 'auto' : 'smooth', block:'start' }); });
   on($('#daily'), daily); on($('#par'), parent);
   if (cur > 1) $(`.isl[data-i="${cur}"]`).scrollIntoView({ block:'center' });
 }
@@ -186,7 +188,7 @@ const combo = n => {
 
 function play(i, k) {
   const th = THEMES[i]; missed = new Set(); topRun = 0; preload(th.words);
-  const tier = i < 3 ? 0 : i < 8 ? 1 : 2, back = () => stages(i);
+  const tier = i < 3 ? 0 : i < 8 ? 1 : i < NEWSEA ? 2 : i < NEWSEA + 2 ? 0 : i < NEWSEA + 5 ? 1 : 2, back = () => stages(i);
   const fin = (miss, good = true) => finish({ i, k, miss, good });
   if (k < 2) learn(th, th.words.slice(k * 5, k * 5 + 5), tier, back, fin);
   else if (k === 2) balloons(th, tier, back, fin);
@@ -348,7 +350,7 @@ function finish({ i, k, miss, good, special, dbl, note:extra }) {
   S.xp += xp; S.coins += coins; save();
   const L = level(), up = L.l > L0, evo = stageOf(L.l) > stageOf(L0), rest = Date.now() - playStart > 20 * 6e4; if (rest) playStart = Date.now();
   const hero = newFriend ? monster(i) : (evo || up || !good) ? me() : '';
-  const canNext = i >= 0 && good && (k < 5 || i < 11);
+  const canNext = i >= 0 && good && (k < 5 || i < THEMES.length - 1);
   show(`<div class="screen res"><main class="fill">${hero}<h2>${good ? t('clear') : t('lose')}</h2>${newFriend ? `<p class="note">${(S.lang === 'vi' ? THEMES[i].mvi + ' ' : THEMES[i].mja) + t('bossWin')}</p>` : ''}
     ${good ? `<div class="big" role="img" aria-label="${stars}/3">${[1,2,3].map(n => img('star', n > stars ? 'o' : '')).join('')}</div>` : `<p>${t('loseSub')}</p>`}
     <div class="gain"><span>${img('sparkles')}+${xp}</span><span>${img('coin')}+${coins}</span></div>
@@ -504,7 +506,7 @@ function book() {
 }
 function friends() {
   const got = THEMES.map(x => S.stars[x.id][5] > 0);
-  frame('friends', 'page', `<div class="wrap"><div class="head"><h2>${t('friends')} ${got.filter(Boolean).length} / 12</h2><span>${t('friendsD')}</span></div><div class="grid">${THEMES.map((x, i) => `<div class="ent ${got[i] ? '' : 'locked'}">${monster(i)}<b>${got[i] ? (S.lang === 'vi' ? x.mvi : x.mja) : '？？？'}</b><span>${nameOf(x)}</span></div>`).join('')}</div></div>`, friends);
+  frame('friends', 'page', `<div class="wrap"><div class="head"><h2>${t('friends')} ${got.filter(Boolean).length} / ${THEMES.length}</h2><span>${t('friendsD')}</span></div><div class="grid">${THEMES.map((x, i) => `<div class="ent ${got[i] ? '' : 'locked'}">${monster(i)}<b>${got[i] ? (S.lang === 'vi' ? x.mvi : x.mja) : '？？？'}</b><span>${nameOf(x)}</span></div>`).join('')}</div></div>`, friends);
 }
 function room() {
   const L = level(), nx = GROW.find(g => g > L.l), ws = Object.values(S.w);

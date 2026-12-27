@@ -42,11 +42,13 @@ function dragon(st, hat) {
     ${eye(70,75,13)}${eye(130,75,13)}<ellipse cx="53" cy="95" rx="9" ry="6" fill="#ff9aa2"/><ellipse cx="147" cy="95" rx="9" ry="6" fill="#ff9aa2"/>${top}</svg>`;
 }
 
-// 12 quái vật, mỗi con một dáng
+// 20 quái vật, mỗi con một dáng
 const MON = [
   ['#8fce3c','#4f8f17','round',2,'ears'], ['#ff5f6d','#b52a45','drop',1,'leaf'], ['#b06cf0','#6b32ad','blob',3,'antenna'], ['#4a9dff','#1f5cb8','cube',2,'horns'],
   ['#ffa35c','#c2601b','tall',1,'ears'], ['#ffcb3d','#c48300','round',2,'horns'], ['#3fc4a4','#16826a','cube',3,'antenna'], ['#6b7ff2','#3543a8','blob',2,'spikes'],
-  ['#7fd6f0','#2d8fb0','drop',2,'antenna'], ['#f07aa5','#ad3767','tall',2,'horns'], ['#9b86f5','#5a43b8','drop',3,'ears'], ['#ff8a3c','#b84f0c','blob',1,'spikes']];
+  ['#7fd6f0','#2d8fb0','drop',2,'antenna'], ['#f07aa5','#ad3767','tall',2,'horns'], ['#9b86f5','#5a43b8','drop',3,'ears'], ['#ff8a3c','#b84f0c','blob',1,'spikes'],
+  ['#ff9ec4','#b8477a','round',1,'leaf'], ['#4fd0c7','#17807a','tall',2,'antenna'], ['#3f8fe8','#1c4f9c','drop',1,'horns'], ['#7ac943','#3f7d14','tall',3,'leaf'],
+  ['#ffd54a','#b97f00','blob',1,'ears'], ['#c98a55','#7d4a1f','round',3,'spikes'], ['#8a93a8','#474f66','cube',1,'spikes'], ['#e85d75','#962b45','cube',2,'leaf']];
 function monster(i) {
   const [c, d, shape, eyes, top] = MON[i];
   const body = {

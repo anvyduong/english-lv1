@@ -1,6 +1,7 @@
 """Tự chơi thử game trên Edge: python tools/test_game.py [thư_mục_ảnh_chụp]
-Kiểm tra: mọi file có đủ, chơi hết các màn của 3 đảo (3 mức khó), ôn tập, mua đồ, mã lưu, không lỗi JS."""
+Kiểm tra: mọi file có đủ, chơi hết các màn của 6 đảo (3 mức khó), ôn tập, mua đồ, mã lưu, không lỗi JS."""
 import base64, functools, http.server, json, subprocess, sys, threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -8,9 +9,10 @@ ROOT = Path(__file__).resolve().parent.parent
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 OUT = Path(ARGS[0]) if ARGS else None
 PART = next((a[7:] for a in sys.argv if a.startswith("--part=")), "")
-if not PART:      # chạy các phần song song, mỗi phần một trình duyệt
-    ps = [subprocess.Popen([sys.executable, __file__, *ARGS, "--part=" + x]) for x in ("0", "3", "11", "misc", "layout")]
-    sys.exit(max([q.wait() for q in ps]))
+if not PART:      # chạy các phần song song, mỗi phần một trình duyệt, tối đa 4 phần một lúc
+    run = lambda x: subprocess.run([sys.executable, __file__, *ARGS, "--part=" + x]).returncode
+    with ThreadPoolExecutor(4) as ex:
+        sys.exit(max(ex.map(run, ("misc", "games", "layout", "0", "3", "11", "12", "16", "19"))))
 
 
 class H(http.server.SimpleHTTPRequestHandler):
@@ -74,6 +76,7 @@ with sync_playwright() as p:
             if pg.evaluate("__step()") == "done": return pg.evaluate("document.querySelectorAll('.big img:not(.o)').length")
             if i == 8 and name: shot(name)
             pg.wait_for_timeout(110)
+        print("KẸT", name, pg.evaluate("[__heard,document.querySelector('.screen').className,[...document.querySelectorAll('.tile')].map(t=>t.className+t.style.visibility+t.textContent+(t.querySelector('img')?.getAttribute('src')||'')),document.querySelector('.think .en')?.textContent,document.querySelectorAll('.fx').length]"))
         errs.append("kẹt ở " + str(name)); return -1
 
     if PART == "misc":
@@ -84,7 +87,7 @@ with sync_playwright() as p:
         print("dữ liệu:", pg.evaluate("THEMES.map(t=>t.words.length+(t.words.every(w=>w.svi&&/^[a-z]+$/.test(w.en))?'':'!')).join()"))
     if PART == "0": shot("title"); pg.click("#go"); PART == "0" and shot("map0")
     if PART != "0":
-        pg.evaluate("()=>{S0={v:1,open:true,w:{}};THEMES[0].words.forEach(w=>S0.w[w.id]={b:1,t:0});S0.coins=100;localStorage['kotoba-island-v1']=JSON.stringify(S0)}"); pg.reload(); pg.click("#go")
+        pg.evaluate("()=>{S0={v:1,open:true,w:{}};THEMES[0].words.forEach(w=>S0.w[w.id]={b:1,t:0});S0.coins=100;S0.xp=XP;localStorage['kotoba-island-v1']=JSON.stringify(S0)}".replace("XP", "200" if PART == "games" else "0")); pg.reload(); pg.click("#go")
     if PART.isdigit():
         for th in [int(PART)]:
 
@@ -100,6 +103,7 @@ with sync_playwright() as p:
         pg.click(f'.isl[data-i="0"]'); pg.click('.stage[data-k="5"]'); pg.evaluate("window.__wrong=true"); bot("bosslose"); shot("lose"); pg.evaluate("window.__wrong=false"); pg.click("#mp")
         pg.click('.isl[data-i="-1"]'); shot("abc"); pg.click("#qz"); print("abc sao:", bot("abcq")); pg.click("#mp")
         pg.click('[data-k=review]'); shot("review"); pg.click("#go"); print("ôn tập sao:", bot("daily")); pg.click("#mp")
+    if PART == "games":
         pg.click('[data-k=review]'); pg.click("#g-fly"); pg.wait_for_timeout(900); shot("fly"); print("bay sao:", bot("fly2")); shot("flywin"); pg.click("#mp")
         pg.click('[data-k=review]'); pg.click("#g-feed"); pg.wait_for_timeout(500); shot("feed"); print("cho ăn sao:", bot("feed2")); pg.click("#mp")
         pg.click('[data-k=review]'); pg.click("#g-isle")
