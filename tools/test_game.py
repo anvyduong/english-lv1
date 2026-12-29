@@ -30,14 +30,17 @@ URL = f"http://127.0.0.1:{srv.server_port}/"
 
 # Robot chơi: nhìn vào game như người chơi (nghe = file âm thanh vừa phát)
 BOT = r"""
-const EA=Element.prototype.animate;Element.prototype.animate=function(k,o){return EA.call(this,k,{...o,duration:o.duration/4})};const ST=window.setTimeout;window.setTimeout=(f,ms,...a)=>ST(f,ms/3,...a);window.__heard=''; const P=HTMLMediaElement.prototype.play;
-HTMLMediaElement.prototype.play=function(){const m=/audio\/([wlf]_.+)\.mp3/.exec(this.src);
-  if(m&&!(m[1][0]=='l'&&document.querySelector('.slots')))window.__heard=m[1].slice(2);
+const EA=Element.prototype.animate;Element.prototype.animate=function(k,o){return EA.call(this,k,{...o,duration:o.duration/4})};const ST=window.setTimeout;window.setTimeout=(f,ms,...a)=>ST(f,ms/3,...a);window.__heard='';window.__seq=[];window.__eb=false;const P=HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play=function(){const m=/audio\/([wlfs]_.+)\.mp3/.exec(this.src);
+  if(m){if(m[1][0]=='w'&&document.querySelector('.echo.busy')){if(!window.__eb){window.__seq=[];window.__eb=true}window.__seq.push(m[1].slice(2))}
+    else if(!(m[1][0]=='l'&&document.querySelector('.slots'))&&!(m[1][0]=='s'&&document.querySelector('.line.done'))&&!(m[1][0]=='w'&&document.querySelector('.tile.good,.slots.done')))window.__heard=m[1].slice(2)}
   this.muted=true;this.playbackRate=8;return P.call(this)};
 window.__wrong=false;const norm=w=>{const d=document.createElement('div');d.innerHTML=pic(w);return d.innerHTML};
 window.__step=()=>{const q=s=>document.querySelector(s),a=s=>[...document.querySelectorAll(s)],h=window.__heard;
-  if(q('.res')){window.__heard='';return 'done'}
+  if(q('.res')){window.__heard='';window.__seq=[];window.__eb=false;return 'done'}
   if(q('.lcard')){q('#nx').click();return}
+  if(q('.echo')){if(q('.echo.busy'))return;window.__eb=false;const idx=a('.edots i.on').length,nm=window.__seq[idx],w=nm&&WORDS[nm];if(!w)return;
+    const r=a('.tile').find(t=>t.innerHTML==norm(w));if(r)r.click();return}
   if(q('.fly')){const i=a('.wave:last-of-type .bub').findIndex(b=>b.w.en==h);if(i>=0){const r=q('.sky').getBoundingClientRect();q('.sky').dispatchEvent(new PointerEvent('pointerdown',{clientY:r.top+r.height*(.28+.29*i)}))}return}
   if(q('.feed')&&(!h||a('.tile').some(t=>t.style.visibility)))return;
   if(q('.sky')){const b=a('.balloon:not(.gone)').find(b=>b.w.en==h);if(b)b.dispatchEvent(new PointerEvent('pointerdown'));return}
@@ -46,9 +49,14 @@ window.__step=()=>{const q=s=>document.querySelector(s),a=s=>[...document.queryS
     const cs=a('.card'),o=cs.findIndex(x=>x.matches('.open:not(.done)'));
     let k=o>=0?cs.findIndex((x,i)=>i!=o&&M.get(i)==M.get(o)&&!x.matches('.open')):-1;if(k<0)k=cs.indexOf(c.find(x=>!M.has(cs.indexOf(x)))||c[0]);
     cs[k].click();M.set(k,window.__heard);return}
+  if(q('.chunks')){if(q('.line.done')){window.__heard='';return}
+    const sm=q('.smean')?.textContent,w=WORDS[h]||Object.values(WORDS).find(x=>x.sja==sm||x.svi==sm);if(!w)return;
+    const ps=w.s.trim().split(' '),n=a('.line span').length,b=a('.chunks button:not(.used)');if(!b.length||b[0].disabled||n>=ps.length){window.__heard='';return}
+    if(window.__wrong){const x=b.find(x=>x.textContent!=ps[n]);(x||b[0]).click();return}
+    const x=b.find(x=>x.textContent==ps[n]);if(x){x.click();if(q('.line.done'))window.__heard=''}return}
   if(q('.slots')){const n=a('.slots b.on').length,b=a('.letters button:not(.used)');if(!b.length||b[0].disabled||n==a('.slots b').length){window.__heard='';return}if(!h)return;
     if(window.__wrong){const x=b.find(b=>b.textContent!=h[n]);(x||b[0]).click();return}
-    const x=b.find(b=>b.textContent==h[n]);if(x)x.click();return}
+    const x=b.find(b=>b.textContent==h[n]);if(x){x.click();if(q('.slots.done'))window.__heard=''}return}
   const T=a('.tile');if(!T.length)return;if(q('.tile.good')){window.__heard='';return}
   if(!h&&!q('.askpic'))return;const w=q('.askpic')?null:(typeof WORDS!='undefined'&&WORDS[h]);
   let r;if(q('.askpic')){const p=q('.askpic .pic').outerHTML;const cand=Object.values(WORDS).filter(x=>norm(x)==p||(q('.askpic img')&&q('.askpic img').getAttribute('src')==`img/${x.pic}.webp`));r=T.find(t=>cand.some(c=>c.en==t.textContent.trim()))}
@@ -94,10 +102,18 @@ with sync_playwright() as p:
             pg.click(f'.isl[data-i="{th}"]'); shot(f"stages{th}"); pg.click('.stage[data-k="0"]')
             if th == 0: pg.wait_for_timeout(300); shot("learn")
             r = []
-            for k in range(6):
+            for k in range(8):
                 r.append(bot(f"t{th}s{k}"))
                 if k == 5: shot(f"win{th}")
-                pg.click("#nx" if k < 5 else "#mp")
+                if k == 7:
+                    shot(f"win2_{th}")
+                    if pg.locator("#nx").count(): errs.append(f"còn nút tiếp sau màn 7 ở đảo {th}")
+                    pg.click("#mp")
+                elif k == 5:
+                    pg.click("#nx" if th < 19 else "#mp")
+                    pg.click(f'.isl[data-i="{th}"]'); pg.click('.stage[data-k="6"]')
+                else:
+                    pg.click("#nx")
             print("đảo", th, "sao:", r)
     if PART == "misc":
         pg.click(f'.isl[data-i="0"]'); pg.click('.stage[data-k="5"]'); pg.evaluate("window.__wrong=true"); bot("bosslose"); shot("lose"); pg.evaluate("window.__wrong=false"); pg.click("#mp")
@@ -106,6 +122,8 @@ with sync_playwright() as p:
     if PART == "games":
         pg.click('[data-k=review]'); pg.click("#g-fly"); pg.wait_for_timeout(900); shot("fly"); print("bay sao:", bot("fly2")); shot("flywin"); pg.click("#mp")
         pg.click('[data-k=review]'); pg.click("#g-feed"); pg.wait_for_timeout(500); shot("feed"); print("cho ăn sao:", bot("feed2")); pg.click("#mp")
+        pg.click('[data-k=review]'); pg.click("#g-echo"); pg.wait_for_timeout(400); shot("echo"); print("nhớ sao:", bot("echo2")); pg.click("#mp")
+        pg.click('[data-k=review]'); pg.click("#g-tower"); pg.wait_for_timeout(400); shot("tower"); print("tháp sao:", bot("tower2")); print("kỷ lục tháp:", pg.evaluate("JSON.parse(localStorage['kotoba-island-v1']).tower")); pg.click("#mp")
         pg.click('[data-k=review]'); pg.click("#g-isle")
         for i in range(6): pg.locator(".tray button").nth(i).click()
         pg.wait_for_timeout(600); q = pg.locator(".it").nth(5).bounding_box(); pg.mouse.move(q["x"]+q["width"]/2, q["y"]+q["height"]/2); pg.mouse.down(); pg.mouse.move(80, 300, steps=5); pg.mouse.up(); shot("isle")
@@ -116,10 +134,15 @@ with sync_playwright() as p:
         pg.click("#par"); shot("parent"); code = pg.input_value("#cd"); pg.click("#rs"); pg.click("#rs"); pg.click("#go"); pg.click("#par")
         pg.fill("#pc", "rác"); pg.click("#ld"); pg.fill("#pc", code); pg.click("#ld")
         same = json.loads(pg.evaluate("localStorage['kotoba-island-v1']")) == json.loads(base64.b64decode(code)); print("mã lưu khôi phục:", same); same or errs.append("mã lưu sai")
+        old = json.loads(base64.b64decode(code)); old.pop("tower", None); old["stars"] = {k: v[:6] for k, v in old["stars"].items()}; old["stars"]["animals"] = [3, 2, 1, 3, 2, 3]
+        pg.click("#par"); pg.fill("#pc", base64.b64encode(json.dumps(old).encode()).decode()); pg.click("#ld")
+        st = json.loads(pg.evaluate("localStorage['kotoba-island-v1']"))
+        ok_old = st.get("tower") == 0 and all(len(v) == 8 and v[:6] == old["stars"][k] and v[6:] == [0, 0] for k, v in st["stars"].items())
+        print("mã lưu cũ:", ok_old); ok_old or errs.append("mã lưu cũ sai")
     if PART == "layout":
         for n, w, h in (("ipad", 1024, 768), ("land", 780, 390)):
-            pg.set_viewport_size({"width": w, "height": h}); pg.reload(); pg.wait_for_timeout(500); shot(n + "_title"); pg.click("#go"); pg.wait_for_timeout(300); shot(n + "_map"); pg.click("[data-k=review]"); pg.evaluate("localStorage['kotoba-island-v1']=JSON.stringify({...JSON.parse(localStorage['kotoba-island-v1']),xp:3000})"); pg.reload(); pg.click("#go"); pg.click("[data-k=review]"); shot(n + "_hub"); pg.click("#g-fly"); pg.wait_for_timeout(700); shot(n + "_fly"); pg.click("#q"); pg.click("#g-feed"); pg.wait_for_timeout(300); shot(n + "_feed"); pg.click("#q"); pg.click("#g-isle"); [pg.locator(".tray button").nth(i).click() for i in range(4)]; pg.wait_for_timeout(700); shot(n + "_isle"); pg.click("#bk"); pg.click("[data-k=map]")
-            for k, s in ((0, "learn"), (2, "pop"), (3, "pairs"), (5, "boss")):
+            pg.set_viewport_size({"width": w, "height": h}); pg.reload(); pg.wait_for_timeout(500); shot(n + "_title"); pg.click("#go"); pg.wait_for_timeout(300); shot(n + "_map"); pg.click("[data-k=review]"); pg.evaluate("localStorage['kotoba-island-v1']=JSON.stringify({...JSON.parse(localStorage['kotoba-island-v1']),xp:3000})"); pg.reload(); pg.click("#go"); pg.click("[data-k=review]"); shot(n + "_hub"); pg.click("#g-fly"); pg.wait_for_timeout(700); shot(n + "_fly"); pg.click("#q"); pg.click("#g-feed"); pg.wait_for_timeout(300); shot(n + "_feed"); pg.click("#q"); pg.click("#g-echo"); pg.wait_for_timeout(400); shot(n + "_echo"); pg.click("#q"); pg.click("#g-tower"); pg.wait_for_timeout(400); shot(n + "_tower"); pg.click("#q"); pg.click("#g-isle"); [pg.locator(".tray button").nth(i).click() for i in range(4)]; pg.wait_for_timeout(700); shot(n + "_isle"); pg.click("#bk"); pg.click("[data-k=map]")
+            for k, s in ((0, "learn"), (2, "pop"), (3, "pairs"), (5, "boss"), (6, "order")):
                 pg.click('.isl[data-i="11"]'); pg.click(f'.stage[data-k="{k}"]'); pg.wait_for_timeout(2500 if k == 2 else 400); shot(f"{n}_{s}"); pg.click("#q"); pg.click("#bk")
     print(PART, "LỖI:", errs or "không có"); b.close()
     sys.exit(bool(errs))

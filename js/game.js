@@ -11,8 +11,8 @@ const KEY = 'kotoba-island-v1';
 const num = (v, max = 1e7) => Number.isFinite(+v) ? Math.min(max, Math.max(0, Math.floor(+v))) : 0;
 function clean(o) {               // chỉ nhận dữ liệu hợp lệ (mã lưu có thể bị dán sai)
   o = o && typeof o === 'object' ? o : {};
-  const s = { v:1, lang:o.lang === 'vi' ? 'vi' : 'ja', xp:num(o.xp), coins:num(o.coins), streak:num(o.streak), day:num(o.day), abc:num(o.abc, 3), open:!!o.open, music:o.music !== false, best:num(o.best), deco:[], stars:{}, w:{}, hats:[], hat:'' };
-  for (const t of THEMES) s.stars[t.id] = [0,1,2,3,4,5].map(i => num(o.stars?.[t.id]?.[i], 3));
+  const s = { v:1, lang:o.lang === 'vi' ? 'vi' : 'ja', xp:num(o.xp), coins:num(o.coins), streak:num(o.streak), day:num(o.day), abc:num(o.abc, 3), open:!!o.open, music:o.music !== false, best:num(o.best), tower:num(o.tower, 20), deco:[], stars:{}, w:{}, hats:[], hat:'' };
+  for (const t of THEMES) s.stars[t.id] = [0,1,2,3,4,5,6,7].map(i => num(o.stars?.[t.id]?.[i], 3));
   for (const id in WORDS) { const x = o.w?.[id]; if (x) s.w[id] = { b:num(x.b, 5), t:num(x.t) }; }
   for (const [h] of HATS) if (Array.isArray(o.hats) && o.hats.includes(h)) s.hats.push(h);
   if (s.hats.includes(o.hat)) s.hat = o.hat;
@@ -139,7 +139,7 @@ function map() {
     const pos = `style="grid-column:${c + 1};grid-row:${r + 1}"`;
     if (x.abc) return `<button class="isl" data-i="-1" ${pos}>${island('#ffe9b8', '#e0b060')}<span class="art">${img('input-latin-letters')}${img('palm-tree')}${img('spiral-shell')}</span><span class="sign">${t('abc')}<span>${starRow(S.abc)}</span></span></button>`;
     const op = isOpen(k), sum = S.stars[x.id].reduce((a, b) => a + b, 0);
-    return `<button class="isl ${op ? '' : 'locked'} ${k === cur ? 'now' : ''}" data-i="${k}" ${pos}>${island(x.c, x.d)}<span class="art">${x.art.map(a => img(a)).join('')}</span>${k === cur ? `<span class="here">${me()}</span>` : ''}<span class="sign">${nameOf(x)}<span>${op ? img('star') + sum + ' / 18' : img('locked')}</span></span></button>`;
+    return `<button class="isl ${op ? '' : 'locked'} ${k === cur ? 'now' : ''}" data-i="${k}" ${pos}>${island(x.c, x.d)}<span class="art">${x.art.map(a => img(a)).join('')}</span>${k === cur ? `<span class="here">${me()}</span>` : ''}<span class="sign">${nameOf(x)}<span>${op ? img('star') + sum + ' / 24' : img('locked')}</span></span></button>`;
   }).join('');
   const learned = Object.keys(S.w).length;
   frame('map', 'mapbox', `${learned >= 5 && S.day !== today() ? `<button class="banner" id="daily">${img('wrapped-gift')}<span><b>${t('daily')}</b><small>${t('dailyBonus')}</small></span></button>` : ''}
@@ -159,11 +159,12 @@ function map() {
 }
 
 function stages(i) {
-  const th = THEMES[i], st = S.stars[th.id], ic = ['open-book','open-book','balloon','puzzle-piece','input-latin-letters',''];
+  const th = THEMES[i], st = S.stars[th.id], ic = ['open-book','open-book','balloon','puzzle-piece','input-latin-letters','','writing-hand',''];
   const now = st.findIndex(x => !x);
   show(`<div class="screen th" style="--c:${th.c};--d:${th.d}"><header class="top"><button class="x" id="bk" aria-label="${t('map')}">${BACK}</button><h2>${nameOf(th)}</h2></header>
     <main class="fill"><div class="wrap stages">${T.st.map((n, k) => { const op = S.open || k === 0 || st[k - 1] > 0;
-      return `<button class="stage ${op ? '' : 'locked'} ${k === now && op ? 'now' : ''}" data-k="${k}">${k === 5 ? monster(i) : img(op ? ic[k] : 'locked')}<span><b>${t(n)}</b><small>${t(T.std[k])}</small>${starRow(st[k])}</span></button>`; }).join('')}</div></main></div>`);
+      const icon = k === 5 ? monster(i) : k === 7 ? `<span class="sico">${monster(i)}${img('crown', 'cr')}</span>` : img(op ? ic[k] : 'locked');
+      return `<button class="stage ${op ? '' : 'locked'} ${k === now && op ? 'now' : ''}" data-k="${k}">${icon}<span><b>${t(n)}</b><small>${t(T.std[k])}</small>${starRow(st[k])}</span></button>`; }).join('')}</div></main></div>`);
   on($('#bk'), map); tune('menu');
   $$('.stage').forEach((b, k) => on(b, () => { if (b.classList.contains('locked')) return sfx('no'), toast(t('lockSt')); sfx('tap'); play(i, k); }));
 }
@@ -193,25 +194,27 @@ function play(i, k) {
   if (k < 2) learn(th, th.words.slice(k * 5, k * 5 + 5), tier, back, fin);
   else if (k === 2) balloons(th, tier, back, fin);
   else if (k === 3) pairs(th, tier, back, fin);
-  else if (k === 4) { shell(th, '', back); quiz(shuf(th.words).slice(0, 5 + tier).map(w => ({ w, type:'S' })), { th, tier, fin }); }
-  else boss(th, i, tier, back, fin);
+  else if (k === 4) { shell(th, '', back); quiz(shuf(th.words).slice(0, 6 + tier).map(w => ({ w, type:'S' })), { th, tier, fin }); }
+  else if (k === 5) boss(th, i, tier, back, fin);
+  else if (k === 6) { shell(th, '', back); quiz(shuf(th.words).slice(0, 6 + tier).map(w => ({ w, type:'O' })), { th, tier, fin }); }
+  else boss(th, i, tier, back, fin, true);
 }
 
 function learn(th, ws, tier, back, fin) {
   shell(th, '', back); let n = 0;
   const card = () => {
-    const w = ws[n]; prog(n / (ws.length * 2.6));
+    const w = ws[n]; prog(n / (ws.length * 3));
     $('.fill').innerHTML = `<p class="ask">${t('say')}</p><article class="lcard">${pic(w)}<div class="sndrow"><span class="en w">${w.en}</span></div>
       <div class="sndrow">${spk()}<button class="snd s" id="slow" aria-label="${t('slow')}">${img('turtle')}</button></div><p class="mean">${bi(w)}</p>
       <div class="sen">${spk('s', 'sen')}<div><p class="en" lang="en">${w.s}</p><p lang="ja">${w.sja}</p><p lang="vi">${w.svi}</p></div></div></article><button class="btn" id="nx">${t(n < ws.length - 1 ? 'next' : 'quizGo')}</button>`;
     on($('#spk'), () => sayW(w)); on($('#slow'), () => sayW(w, .6)); on($('#sen'), () => sayS(w));
-    on($('#nx'), () => { sfx('tap'); mark(w, true); if (++n < ws.length) card(); else quiz([...shuf(ws).map(w => ({ w, type:'L', text:1 })), ...shuf(ws).slice(0, 3).map(w => ({ w, type:'W' }))], { th, tier, fin, from:.38 }); });
+    on($('#nx'), () => { sfx('tap'); mark(w, true); if (++n < ws.length) card(); else quiz([...shuf(ws).map(w => ({ w, type:'L', text:1 })), ...shuf(ws).map(w => ({ w, type:'W' }))], { th, tier, fin, from:1 / 3 }); });
     later(() => sayW(w), 250);
   };
   card();
 }
 
-/* Câu đố. type: L nghe→hình, W hình→chữ, M chữ→nghĩa, S ghép chữ, A nghe chữ cái
+/* Câu đố. type: L nghe→hình, W hình→chữ, M chữ→nghĩa, S ghép chữ, O xếp câu, A nghe chữ cái
    o: {th, tier, fin, from, hook(good), stop()} */
 function quiz(qs, o) {
   qs = [...qs]; const total = qs.length; let done = 0, miss = 0, run = 0;
@@ -222,9 +225,12 @@ function quiz(qs, o) {
     $$(':scope > :not(.arena)', box).forEach(e => e.remove());
     const put = h => box.insertAdjacentHTML('beforeend', h);
     const right = async () => {
-      sfx('ok'); done++; run = firstTry ? run + 1 : 0; combo(run); topRun = Math.max(topRun, run); burst($('.tile.good', box) || $('.slots', box)); if (CHEERS[run]) shoutAt($('.tile.good', box) || $('.slots', box), CHEERS[run]); mark(w, firstTry); prog((o.from || 0) + (1 - (o.from || 0)) * done / total);
+      const target = $('.tile.good', box) || $('.slots', box) || $('.line', box);
+      sfx('ok'); done++; run = firstTry ? run + 1 : 0; combo(run); topRun = Math.max(topRun, run); burst(target); if (CHEERS[run]) shoutAt(target, CHEERS[run]); mark(w, firstTry); prog((o.from || 0) + (1 - (o.from || 0)) * done / total);
       const k = tok;
-      if (q.type !== 'L' && q.type !== 'A') { await new Promise(r => setTimeout(r, 250)); if (k !== tok) return; await sayW(w); } else await new Promise(r => setTimeout(r, 750));
+      if (q.type === 'O') { await new Promise(r => later(r, 250)); if (k !== tok) return; await sayS(w); }
+      else if (q.type !== 'L' && q.type !== 'A') { await new Promise(r => later(r, 250)); if (k !== tok) return; await sayW(w); }
+      else await new Promise(r => later(r, 750));
       if (k !== tok) return; if (o.hook?.(true, w)) return;
       later(() => qs.length ? ask() : o.fin(miss), 250);
     };
@@ -234,6 +240,7 @@ function quiz(qs, o) {
       firstTry = false; return o.hook?.(false, w);
     };
     if (q.type === 'S') return spell(w, o.tier, put, right, wrong);
+    if (q.type === 'O') return order(w, o.tier, put, right, wrong);
     const hear = () => q.type === 'A' ? say('l_' + w.l, w.l) : sayW(w);
     const n = q.type === 'M' ? 3 : [3, 4, 6][o.tier];
     const pool = q.type === 'A' ? ABC : THEMES.find(x => x.id === w.th).words;
@@ -264,10 +271,39 @@ function spell(w, tier, put, right, wrong) {
     if (at >= L.length || b.classList.contains('used')) return;
     if (b.textContent === L[at]) {
       bs.forEach(x => x.classList.remove('hint')); b.classList.add('used'); const s = $$('.slots b')[at]; s.textContent = L[at]; s.classList.add('on'); at++; bad = 0;
-      if (at === L.length) right(); else { sfx('tap'); say('l_' + b.textContent, b.textContent); }
+      if (at === L.length) { $('.slots').classList.add('done'); right(); } else { sfx('tap'); say('l_' + b.textContent, b.textContent); }
     } else {
       b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); wrong();
       if (++bad > 1) bs.find(x => !x.classList.contains('used') && x.textContent === L[at])?.classList.add('hint');
+    }
+  }));
+}
+
+function order(w, tier, put, right, wrong) {
+  const parts = w.s.trim().split(' '), given = tier === 0 ? 1 : 0; let at = given, bad = 0;
+  const low = new Set(parts.map(x => x.toLowerCase().replace(/[^a-z']/g, '')));
+  const extra = tier === 2 ? [shuf(ALL.filter(x => x !== w && !low.has(x.en)))[0].en] : [];
+  const rest = [...parts.slice(given), ...extra], needLen = parts.length - given;
+  let list = shuf(rest);
+  if (new Set(rest).size > 1) {
+    for (let i = 0; i < 20 && list.slice(0, needLen).every((x, j) => x === parts[given + j]); i++) list = shuf(rest);
+    if (list.slice(0, needLen).every((x, j) => x === parts[given + j])) { const j = list.findIndex(x => x !== list[0]); if (j > 0) [list[0], list[j]] = [list[j], list[0]]; }
+  }
+  put(`<p class="ask">${t('qO')}</p><div class="sndrow askpic">${pic(w)}<div>${spk()}<p class="smean">${S.lang === 'vi' ? w.svi : w.sja}</p></div></div>
+    <div class="line" lang="en">${given ? `<span class="en">${parts[0]}</span>` : ''}</div>
+    <div class="chunks" lang="en">${list.map(c => `<button>${c}</button>`).join('')}</div>`);
+  on($('#spk'), () => sayS(w)); later(() => sayS(w), 200);
+  const bs = $$('.chunks button');
+  bs.forEach(b => on(b, () => {
+    if (at >= parts.length || b.classList.contains('used')) return;
+    if (b.textContent === parts[at]) {
+      bs.forEach(x => x.classList.remove('hint')); b.classList.add('used');
+      const s = document.createElement('span'); s.className = 'en'; s.textContent = parts[at]; $('.line').append(s);
+      at++; bad = 0;
+      if (at === parts.length) { $('.line').classList.add('done'); right(); } else sfx('tap');
+    } else {
+      b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); wrong();
+      if (++bad > 1) bs.find(x => !x.classList.contains('used') && x.textContent === parts[at])?.classList.add('hint');
     }
   }));
 }
@@ -300,7 +336,7 @@ function balloons(th, tier, back, fin) {
 }
 
 function pairs(th, tier, back, fin) {
-  const ws = shuf(th.words).slice(0, [4, 5, 6][tier]), cards = shuf(ws.flatMap(w => [{ w, p:1 }, { w }]));
+  const ws = shuf(th.words).slice(0, [5, 6, 6][tier]), cards = shuf(ws.flatMap(w => [{ w, p:1 }, { w }]));
   shell(th, `<main class="fill"><p class="ask">${t('qC')}</p><div class="pairs">${cards.map((_, i) => `<button class="card" aria-label="${i + 1}">${img('sparkles', 'q')}</button>`).join('')}</div></main>`, back);
   let open = [], done = 0, tries = 0, run = 0, busy = false;
   const seen = new Set(); let miss = 0;
@@ -316,19 +352,23 @@ function pairs(th, tier, back, fin) {
   }));
 }
 
-function boss(th, i, tier, back, fin) {
+function boss(th, i, tier, back, fin, hard = false) {
   shell(th, '', back); tune('boss');
-  const ws = shuf(th.words), kinds = [['L','W','M','L','W','M','L','W','L','W'], ['L','W','S','M','L','W','S','M','L','W'], ['L','S','M','W','S','L','S','M','W','S']][tier];
-  let hp = 10, hearts = tier ? 4 : 5; const full = hearts;
-  $('.fill').innerHTML = `<div class="arena">${me()}<div class="hp">${S.lang === 'vi' ? th.mvi : th.mja}<div class="bar"><i style="width:100%"></i></div><div class="hearts"></div></div>${monster(i)}</div>`;
+  let ws = shuf(th.words);
+  if (hard) { const ex = shuf(th.words).slice(0, 4); if (ex[0] === ws[ws.length - 1]) ex.push(ex.shift()); ws = [...ws, ...ex]; }
+  const kinds = hard
+    ? [['L','W','M','L','W','M','S','O','W','M','S','O','S','O'], ['L','W','M','W','L','S','M','O','W','S','O','S','O','S'], ['L','W','M','S','W','O','M','S','O','S','O','S','O','O']][tier]
+    : [['L','W','M','L','W','M','L','W','L','W'], ['L','W','S','M','L','W','S','M','L','W'], ['L','S','M','W','S','L','S','M','W','S']][tier];
+  const maxHp = ws.length; let hp = maxHp, hearts = hard ? [4, 4, 3][tier] : (tier ? 4 : 5); const full = hearts;
+  $('.fill').innerHTML = `<div class="arena">${me()}<div class="hp">${hard ? img('crown', 'cr') : ''}${S.lang === 'vi' ? th.mvi : th.mja}<div class="bar"><i style="width:100%"></i></div><div class="hearts"></div></div>${monster(i)}</div>`;
   const hs = () => { $('.hearts').innerHTML = Array.from({ length:full }, (_, j) => img('red-heart', j < hearts ? '' : 'o')).join(''); }; hs();
   const hit = s => { const e = $('.arena ' + s); e.classList.remove('hit'); void e.getBoundingClientRect(); e.classList.add('hit'); };
   let hurt = null;
   quiz(ws.map((w, j) => ({ w, type:kinds[j] })), { th, tier, fin, hook(good, w) {
-    if (good) { hp--; $('.hp .bar i').style.width = hp * 10 + '%'; shoot($('.arena .dragon'), $('.arena .monster'), 'fire').then(() => { if ($('.arena')) { hit('.monster'); burst($('.arena .monster'), 8); } }); hurt = null; return false; }
+    if (good) { hp--; $('.hp .bar i').style.width = hp / maxHp * 100 + '%'; shoot($('.arena .dragon'), $('.arena .monster'), 'fire').then(() => { if ($('.arena')) { hit('.monster'); burst($('.arena .monster'), 8); } }); hurt = null; return false; }
     if (hurt === w) return false;             // mỗi câu mất nhiều nhất một tim
     hurt = w; hearts--; hs(); shoot($('.arena .monster'), $('.arena .dragon'), 'goo').then(() => $('.arena') && hit('.dragon'));
-    if (hearts <= 0) { $$('.tile,.letters button').forEach(b => b.disabled = true); later(() => fin(9, false), 900); return true; }
+    if (hearts <= 0) { $$('.tile,.letters button,.chunks button').forEach(b => b.disabled = true); later(() => fin(9, false), 900); return true; }
     return false;
   } });
 }
@@ -342,7 +382,7 @@ function bumpDay() {                             // chuỗi ngày học
 function finish({ i, k, miss, good, special, dbl, note:extra }) {
   tune('');
   const again = special || (() => play(i, k)), stars = !good ? 0 : miss === 0 ? 3 : miss <= 2 ? 2 : 1;
-  const L0 = level().l; let xp = good ? 30 + stars * 10 + (k === 5 ? 30 : 0) : 10, coins = good ? 5 + stars * 5 + (k === 5 ? 15 : 0) : 2, newFriend = false;
+  const L0 = level().l; let xp = good ? 30 + stars * 10 + (k === 7 ? 50 : k === 5 ? 30 : 0) : 10, coins = good ? 5 + stars * 5 + (k === 7 ? 30 : k === 5 ? 15 : 0) : 2, newFriend = false;
   if (dbl) coins *= 2;
   const bonus = good && topRun >= 3 ? Math.min(10, topRun) : 0; coins += bonus;
   if (i >= 0 && good) { const st = S.stars[THEMES[i].id]; newFriend = k === 5 && !st[5]; st[k] = Math.max(st[k], stars); }
@@ -350,17 +390,17 @@ function finish({ i, k, miss, good, special, dbl, note:extra }) {
   S.xp += xp; S.coins += coins; save();
   const L = level(), up = L.l > L0, evo = stageOf(L.l) > stageOf(L0), rest = Date.now() - playStart > 20 * 6e4; if (rest) playStart = Date.now();
   const hero = newFriend ? monster(i) : (evo || up || !good) ? me() : '';
-  const canNext = i >= 0 && good && (k < 5 || i < THEMES.length - 1);
+  const nextPlay = k < 5 || k === 6, canNext = i >= 0 && good && (nextPlay || (k === 5 && i < THEMES.length - 1));
   show(`<div class="screen res"><main class="fill">${hero}<h2>${good ? t('clear') : t('lose')}</h2>${newFriend ? `<p class="note">${(S.lang === 'vi' ? THEMES[i].mvi + ' ' : THEMES[i].mja) + t('bossWin')}</p>` : ''}
     ${good ? `<div class="big" role="img" aria-label="${stars}/3">${[1,2,3].map(n => img('star', n > stars ? 'o' : '')).join('')}</div>` : `<p>${t('loseSub')}</p>`}
     <div class="gain"><span>${img('sparkles')}+${xp}</span><span>${img('coin')}+${coins}</span></div>
     <div class="bar"><i style="width:${L.xp / L.need * 100}%"></i></div>${up ? `<p class="note">${evo ? t('evo') : t('lvup')} ${t('lv')} ${L.l}</p>` : ''}${extra ? `<p class="note">${extra}</p>` : ''}${bonus ? `<p>${t('bonus')} +${bonus}</p>` : ''}${i >= 0 && good && (k < 2 || newFriend) ? `<p>${t('deco')}</p>` : ''}${rest ? `<p class="note">${t('rest')}</p>` : ''}
-    <div class="row">${canNext ? `<button class="btn" id="nx">${t(k < 5 ? 'nextSt' : 'nextIsl')}</button>` : ''}<button class="btn ${canNext ? 'alt' : ''}" id="ag">${t('again')}</button><button class="btn alt" id="mp">${t('toMap')}</button></div></main></div>`);
+    <div class="row">${canNext ? `<button class="btn" id="nx">${t(nextPlay ? 'nextSt' : 'nextIsl')}</button>` : ''}<button class="btn ${canNext ? 'alt' : ''}" id="ag">${t('again')}</button><button class="btn alt" id="mp">${t('toMap')}</button></div></main></div>`);
   if (good) {
     sfx(up ? 'lv' : 'win'); const p = rnd(PRAISE.length); later(() => say('p_' + p, PRAISE[p]), 900);
     $('.fill').insertAdjacentHTML('beforeend', Array.from({ length:26 }, (_, n) => `<i class="conf" style="left:${2 + rnd(92)}%;background:${['#ffc93d','#ff5d4d','#5fe0d0','#fff','#a88bff'][n % 5]};animation-delay:${rnd(9) / 10}s"></i>`).join(''));
   }
-  on($('#nx'), () => { sfx('tap'); k < 5 ? play(i, k + 1) : map(); }); on($('#ag'), again); on($('#mp'), map);
+  on($('#nx'), () => { sfx('tap'); nextPlay ? play(i, k + 1) : map(); }); on($('#ag'), again); on($('#mp'), map);
 }
 
 /* ---------- ABC ---------- */
@@ -375,12 +415,13 @@ function abc() {
 }
 
 /* ---------- ôn tập ---------- */
+const fl = n => S.lang === 'vi' ? `${t('floor')} ${n}` : `${n}${t('floor')}`;
 function review() {
-  const ids = Object.keys(S.w), ok = ids.length >= 5, due = ids.filter(i => S.w[i].t <= today()).length;
+  const ids = Object.keys(S.w), ok = ids.length >= 5, ok10 = ids.length >= 10;
   frame('review', 'page', `<div class="wrap"><div class="home today">${me()}<div class="stat"><h2>${t('daily')}</h2><span>${ok ? t('dailyD') : t('dailyNo')}</span><span>${S.day === today() ? t('dailyDone') : t('dailyBonus')}</span>
     <span><b>${alive()}</b> ${t('streak')}</span>${ok ? `<button class="btn" id="go">${t('start')}</button>` : ''}</div></div>
-    <div class="stages hub">${[['fly','rocket',ok,t('need5'),S.best ? `${t('best2')} ${S.best} ${t('pts')}` : ''],['feed','fork-and-knife-with-plate',level().l > 1,t('egg'),''],['isle','desert-island',ids.length > 0,t('need5'),'']].map(([k, ic, op, why, more]) => `<button class="stage ${op ? '' : 'locked'}" id="g-${k}">${img(op ? ic : 'locked')}<span><b>${t(k)}</b><small>${op ? t(k + 'D') : why}</small>${more ? `<small><b>${more}</b></small>` : ''}</span></button>`).join('')}</div></div>`, review);
-  [['fly', fly], ['feed', feed], ['isle', myIsle]].forEach(([k, f]) => on($('#g-' + k), () => { if ($('#g-' + k).classList.contains('locked')) return sfx('no'); sfx('tap'); f(); }));
+    <div class="stages hub">${[['fly','rocket',ok,t('need5'),S.best ? `${t('best2')} ${S.best} ${t('pts')}` : ''],['feed','fork-and-knife-with-plate',level().l > 1,t('egg'),''],['echo','ear',ok,t('need5'),''],['tower','tokyo-tower',ok10,t('need10'),S.tower ? `${t('best2')} ${fl(S.tower)}` : ''],['isle','desert-island',ids.length > 0,t('need5'),'']].map(([k, ic, op, why, more]) => `<button class="stage ${op ? '' : 'locked'}" id="g-${k}">${img(op ? ic : 'locked')}<span><b>${t(k)}</b><small>${op ? t(k + 'D') : why}</small>${more ? `<small><b>${more}</b></small>` : ''}</span></button>`).join('')}</div></div>`, review);
+  [['fly', fly], ['feed', feed], ['echo', echo], ['tower', tower], ['isle', myIsle]].forEach(([k, f]) => on($('#g-' + k), () => { if ($('#g-' + k).classList.contains('locked')) return sfx('no'); sfx('tap'); f(); }));
   on($('#go'), daily);
 }
 function daily() {
@@ -414,7 +455,7 @@ const CHEERS = { 3:'Nice!', 5:'Super!', 7:'Amazing!', 10:'Perfect!' };
 /* ---------- Bay cùng rồng ---------- */
 const known = () => Object.keys(S.w).map(id => WORDS[id]);
 function fly() {
-  missed = new Set(); topRun = 0; const th = { c:'#49b8ee', d:'#0b6480' }, N = 15;
+  missed = new Set(); topRun = 0; const th = { c:'#49b8ee', d:'#0b6480' }, N = 20;
   const all = known(), ws = []; while (ws.length < N) ws.push(...shuf(all).sort((a, b) => S.w[a.id].b - S.w[b.id].b).slice(0, 12)); ws.length = N; preload(ws);
   shell(th, `<main class="sky fly"><div class="goal">${spk('s')}<span class="en"></span><span class="hearts"></span></div><div class="flyer">${me()}</div><p class="tip">${t('flyQ')}</p></main>`, review); tune('fly');
   const sky = $('.sky'), me1 = $('.flyer'); let lane = 1, n = 0, hearts = 3, miss = 0, run = 0, score = 0, anim, w;
@@ -430,7 +471,7 @@ function fly() {
     const opts = shuf([w, ...shuf(THEMES.find(x => x.id === w.th).words.filter(x => x !== w)).slice(0, 2)]);
     box.innerHTML = opts.map((x, i) => `<div class="bub" style="top:${i * 29 + 13}%">${pic(x)}</div>`).join(''); $$('.bub', box).forEach((b, i) => { b.w = opts[i]; });
     sky.append(box); $('.goal .en').textContent = w.en; sayW(w); prog(n / N);
-    const k = tok; anim = box.animate([{ transform:`translateX(${sky.clientWidth}px)` }, { transform:`translateX(${me1.offsetLeft + me1.offsetWidth * .55}px)` }], { duration:Math.max(3000, 5600 - n * 180), fill:'forwards' });
+    const k = tok; anim = box.animate([{ transform:`translateX(${sky.clientWidth}px)` }, { transform:`translateX(${me1.offsetLeft + me1.offsetWidth * .55}px)` }], { duration:Math.max(3000, 5600 - n * 140), fill:'forwards' });
     anim.finished.then(() => {
       if (k !== tok) return; const b = $$('.bub', box)[lane], ok = opts[lane] === w; n++; mark(w, ok);
       if (ok) { run++; topRun = Math.max(topRun, run); score += 10 + Math.min(run, 10) * 2; sfx('ok'); burst(b); b.classList.add('eat'); if (CHEERS[run]) shoutAt(me1, CHEERS[run]); }
@@ -446,7 +487,9 @@ function fly() {
 /* ---------- Cho rồng ăn ---------- */
 function feed() {
   missed = new Set(); topRun = 0; const th = { c:'#ffd98a', d:'#a35c00' }, foods = Object.keys(WANT).map(id => WORDS[id]);
-  const mine = foods.filter(w => S.w[w.id]), pool = mine.length >= 6 ? mine : foods.filter(w => w.th === 'fruits'), ask = shuf(pool).slice(0, 6); preload(pool);
+  const mine = foods.filter(w => S.w[w.id]), pool = mine.length >= 6 ? mine : foods.filter(w => w.th === 'fruits'), ask = shuf(pool).slice(0, 8);
+  while (ask.length < 8) { const rest = shuf(pool.filter(x => x !== ask[ask.length - 1])); ask.push(...rest.slice(0, 8 - ask.length)); }
+  preload(pool);
   shell(th, `<main class="fill feed"><p class="ask">${t('feedQ')}</p><div class="eater"><div class="think">${spk()}<span class="en"></span></div>${me()}</div><div class="choices" style="--n:4"></div></main>`, review); tune('menu');
   let n = 0, miss = 0, run = 0, first, lock, w;
   const hear = () => say('f_' + w.en, `Can I have ${WANT[w.en]} ${w.en}, please?`); on($('#spk'), hear);
@@ -467,6 +510,90 @@ function feed() {
     }));
   };
   next();
+}
+
+/* ---------- Nhớ theo rồng ---------- */
+function echo() {
+  missed = new Set(); topRun = 0; const th = { c:'#c3a6ff', d:'#5a37a0' }, LENS = [2,2,3,3,3,4,4,5], all = known();
+  shell(th, `<main class="fill echo"><p class="ask">${t('echoQ')}</p><div class="echo-top">${me()}${spk()}<div class="edots"></div></div><div class="choices" style="--n:3"></div></main>`, review);
+  const box = $('.echo'); let r = 0, miss = 0, run = 0, speaking = false, seq = [], opts = [], at = 0, badRound = false, marked;
+  const drawDots = () => { $('.edots').innerHTML = seq.map((_, i) => `<i class="${i < at ? 'on' : ''}"></i>`).join(''); };
+  const speakSeq = async () => {
+    speaking = true; box.classList.add('busy'); const k = tok;
+    for (let i = 0; i < seq.length; i++) {
+      if (k !== tok) return;
+      const d = $('.echo-top .dragon'); d?.classList.remove('hop'); void d?.offsetWidth; d?.classList.add('hop');
+      await sayW(seq[i]);
+      if (k !== tok) return;
+      if (i < seq.length - 1) { await new Promise(res => later(res, 300)); if (k !== tok) return; }
+    }
+    speaking = false; box.classList.remove('busy');
+  };
+  on($('#spk'), () => { if (!speaking) speakSeq(); });
+  const round = () => {
+    opts = shuf(all).slice(0, Math.min(6, all.length)); seq = shuf(opts).slice(0, LENS[r]); preload(opts);
+    at = 0; badRound = false; marked = new Set(); speaking = true; box.classList.add('busy');
+    prog(r / LENS.length); drawDots();
+    $('.choices', box).innerHTML = opts.map((w, i) => `<button class="tile" data-i="${i}" aria-label="${i + 1}">${pic(w)}</button>`).join('');
+    $$('.tile', box).forEach((b, i) => on(b, () => {
+      if (speaking || b.classList.contains('good')) return;
+      const w = opts[i];
+      if (w === seq[at]) {
+        sfx('ok'); b.classList.add('good'); burst(b, 8);
+        if (!marked.has(w.id)) { marked.add(w.id); mark(w, true); }
+        at++; drawDots();
+        if (at === seq.length) {
+          speaking = true; box.classList.add('busy');
+          run = badRound ? 0 : run + 1; topRun = Math.max(topRun, run); combo(run);
+          if (CHEERS[run]) shoutAt(b, CHEERS[run]);
+          r++; prog(r / LENS.length);
+          later(() => r < LENS.length ? round() : finish({ i:-5, k:0, miss, good:true, special:echo }), 750);
+        }
+      } else {
+        sfx('no'); run = 0; combo(0); b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad');
+        if (!badRound) { badRound = true; miss++; mark(seq[at], false); }
+        speaking = true; box.classList.add('busy'); at = 0;
+        later(() => { $$('.tile', box).forEach(x => x.classList.remove('good', 'bad')); drawDots(); speakSeq(); }, 650);
+      }
+    }));
+    later(speakSeq, 350);
+  };
+  round();
+}
+
+/* ---------- Tháp rồng ---------- */
+function tower() {
+  missed = new Set(); topRun = 0; const th = { c:'#8fd0c0', d:'#1f6b5c' }, all = known();
+  const low = shuf(all).sort((a, b) => S.w[a.id].b - S.w[b.id].b);
+  let ws;
+  if (low.length >= 20) ws = shuf(low.slice(0, 20));
+  else { const p1 = shuf(low), p2 = shuf(low.slice(0, 20 - low.length)); if (p1[p1.length - 1] === p2[0]) [p1[0], p1[p1.length - 1]] = [p1[p1.length - 1], p1[0]]; ws = [...p1, ...p2]; }
+  preload(ws);
+  shell(th, '', review); tune('boss');
+  let floor = 1, cleared = 0, hearts = 3, hurt = -1;
+  $('.fill').innerHTML = `<div class="arena towerbar">${me()}<div class="tinfo"><b class="fl"></b><div class="hearts"></div></div>${img('tokyo-tower', 'tico')}</div>`;
+  const hs = () => { $('.towerbar .hearts').innerHTML = [1,2,3].map(j => img('red-heart', j > hearts ? 'o' : '')).join(''); };
+  const setFl = () => { $('.towerbar .fl').textContent = `${fl(floor)} / 20`; };
+  hs(); setFl();
+  const done = (miss, good = true) => {
+    const rec = cleared > S.tower; if (rec) S.tower = cleared;
+    const note = `${good ? '' : t('towerAt') + ' '}${fl(cleared)} / 20${rec ? ' ・ ' + t('rec') : ''}`;
+    finish({ i:-6, k:0, miss, good, special:tower, note });
+  };
+  const qs = ws.map((w, f) => ({ w, type:f < 5 ? 'LM'[f % 2] : f < 10 ? 'LWM'[(f - 5) % 3] : f < 15 ? 'WSM'[(f - 10) % 3] : 'SOW'[(f - 15) % 3] }));
+  quiz(qs, { th, tier:1, fin:m => done(m, true), hook(good) {
+    if (good) {
+      cleared++; hurt = -1;
+      if ((cleared === 5 || cleared === 10 || cleared === 15) && hearts < 3) { hearts++; hs(); burst($('.towerbar .hearts'), 8); toast(t('heal')); }
+      if (cleared < 20) { floor = cleared + 1; setFl(); }
+      return false;
+    }
+    if (hurt === floor) return false;
+    hurt = floor; hearts--; hs();
+    const d = $('.towerbar .dragon'); d.classList.remove('hit'); void d.getBoundingClientRect(); d.classList.add('hit');
+    if (hearts <= 0) { $$('.tile,.letters button,.chunks button').forEach(b => b.disabled = true); later(() => done(9, false), 900); return true; }
+    return false;
+  } });
 }
 
 /* ---------- Đảo của con ---------- */
