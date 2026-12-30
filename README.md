@@ -2,10 +2,10 @@
 
 Game web học từ vựng tiếng Anh cho bé mới bắt đầu. Giao diện tiếng Nhật (hiragana/katakana), đổi sang tiếng Việt bằng một nút.
 
-- 20 đảo chủ đề, 200 từ, mỗi từ có giọng đọc Mỹ, câu ví dụ, nghĩa Nhật và Việt; thêm bãi biển ABC cho 26 chữ cái.
+- 26 đảo chủ đề, 260 từ, mỗi từ có giọng đọc Mỹ, câu ví dụ, nghĩa Nhật và Việt; thêm bãi biển ABC cho 26 chữ cái.
 - Mỗi đảo 8 màn: học từ (2), bắn bóng bay, tìm cặp, ghép chữ, đấu trùm, xếp câu, siêu trùm. Đảo càng xa càng khó.
-- 8 đảo cuối là "vùng biển mới", mở khi thắng trùm đảo đầu tiên, nên bé có hai đường để chọn.
-- Trò chơi thêm: bay cùng rồng, đập quái vật (60 giây), cho rồng ăn (rồng xin bằng tiếng Anh), nhớ theo rồng, tháp rồng (20 tầng), trang trí đảo của con bằng từ đã học.
+- Luật mở đảo: một đảo "đạt" khi cả 8 màn đều có ít nhất 1 sao và tổng sao từ `PASS` trở lên (mặc định `const PASS = 16;` trong `js/data.js`, tối đa 24 sao). Trong mỗi vùng biển, đảo sau mở khi đảo liền trước đạt; vùng biển 2 (8 đảo) mở khi đảo đầu tiên đạt; vùng biển 3 (6 đảo) mở khi đạt ít nhất 4 đảo bất kỳ. Đảo đã có sao từ bản cũ vẫn mở, hoặc phụ huynh có thể bật mở khóa tất cả.
+- Trò chơi thêm: bay cùng rồng, đập quái vật (60 giây), đua với quái vật, hình bí mật (lưới 4x4 hé lộ dần), hứng chữ, cho rồng ăn (rồng xin bằng tiếng Anh), nhớ theo rồng, tháp rồng (20 tầng), trang trí đảo của con bằng từ đã học.
 - Rồng con lớn lên theo cấp, chạm để tương tác, xu mua mũ và màu rồng, quái vật thua thì thành bạn, rương báu mở xu hoặc 24 nhãn dán, thử thách ôn tập và 3 nhiệm vụ mỗi ngày.
 
 ## Chạy

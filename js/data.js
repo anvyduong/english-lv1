@@ -221,7 +221,73 @@ farmer|のうかの ひと|bác nông dân|farmer|The farmer has ten cows.|の�
 police|けいさつ|cảnh sát|police-officer|The police help people.|けいさつは ひとを たすけます。|Cảnh sát giúp đỡ mọi người.
 singer|かしゅ|ca sĩ|singer|The singer has a nice voice.|その かしゅは こえが きれいです。|Ca sĩ có giọng hát hay.
 teacher|せんせい|thầy cô giáo|teacher|My teacher is kind.|わたしの せんせいは やさしいです。|Cô giáo của tớ hiền.
-astronaut|うちゅうひこうし|phi hành gia|astronaut|The astronaut is in space.|うちゅうひこうしは うちゅうに います。|Phi hành gia ở ngoài vũ trụ.`
+astronaut|うちゅうひこうし|phi hành gia|astronaut|The astronaut is in space.|うちゅうひこうしは うちゅうに います。|Phi hành gia ở ngoài vũ trụ.`,
+bugs: `
+ant|あり|con kiến|ant|The ant is very small.|その ありは とても ちいさいです。|Con kiến rất nhỏ.
+bee|はち|con ong|honeybee|The bee makes sweet honey.|はちは あまい はちみつを つくります。|Con ong làm mật ngọt.
+butterfly|ちょうちょ|con bướm|butterfly|Look at the pretty butterfly.|きれいな ちょうちょを みてね。|Nhìn con bướm xinh kìa.
+ladybug|てんとうむし|bọ rùa|lady-beetle|The ladybug has black spots.|てんとうむしには くろい てんが あります。|Bọ rùa có chấm đen.
+spider|くも（むし）|con nhện|spider|The spider has eight legs.|くもの あしは 8ほんです。|Con nhện có tám chân.
+snail|かたつむり|ốc sên|snail|The snail moves very slowly.|かたつむりは とても ゆっくり うごきます。|Ốc sên bò rất chậm.
+worm|みみず|con giun|worm|The worm lives in dirt.|みみずは つちの なかに すんでいます。|Con giun sống trong đất.
+frog|かえる|con ếch|frog|The green frog can jump.|みどりの かえるは ジャンプできます。|Con ếch xanh biết nhảy.
+beetle|かぶとむし|bọ cánh cứng|beetle|I found a big beetle.|おおきな かぶとむしを みつけました。|Tớ tìm thấy con bọ cánh cứng to.
+mosquito|か（むし）|con muỗi|mosquito|A mosquito bit my arm.|かが わたしの うでを さしました。|Con muỗi đốt tay tớ.`,
+farm: `
+duck|あひる|con vịt|duck|The duck swims in water.|あひるは みずの なかを およぎます。|Con vịt bơi dưới nước.
+sheep|ひつじ|con cừu|ewe|The sheep has soft wool.|ひつじの けは ふわふわです。|Con cừu có bộ lông mềm.
+goat|やぎ|con dê|goat|The goat eats green grass.|やぎは みどりの くさを たべます。|Con dê ăn cỏ xanh.
+horse|うま|con ngựa|horse|The brown horse runs fast.|ちゃいろの うまは はやく はしります。|Con ngựa nâu chạy nhanh.
+mouse|ねずみ|con chuột|mouse|A little mouse ran away.|ちいさな ねずみが にげました。|Một chú chuột nhỏ chạy mất.
+owl|ふくろう|con cú mèo|owl|The owl wakes up at night.|ふくろうは よるに おきます。|Con cú mèo thức vào ban đêm.
+eagle|わし|chim đại bàng|eagle|The eagle flies very high.|わしは とても たかく とびます。|Chim đại bàng bay rất cao.
+swan|はくちょう|thiên nga|swan|The white swan is pretty.|しろい はくちょうは きれいです。|Thiên nga trắng thật đẹp.
+parrot|オウム|con vẹt|parrot|The parrot can say hello.|オウムは あいさつが できます。|Con vẹt biết nói xin chào.
+chicken|にわとり|con gà|chicken|The chicken lays fresh eggs.|にわとりは たまごを うみます。|Con gà đẻ trứng tươi.`,
+snacks: `
+donut|ドーナツ|bánh rán vòng|doughnut|I eat a pink donut.|わたしは ピンクの ドーナツを たべます。|Tớ ăn bánh rán vòng màu hồng.
+chocolate|チョコレート|sô-cô-la|chocolate-bar|This chocolate tastes very good.|この チョコレートは とても おいしいです。|Thanh sô-cô-la này rất ngon.
+honey|はちみつ|mật ong|honey-pot|Bears love to eat honey.|くまは はちみつが だいすきです。|Gấu rất thích ăn mật ong.
+popcorn|ポップコーン|bắp rang bơ|popcorn|We eat popcorn at the movies.|えいがで ポップコーンを たべます。|Chúng tớ ăn bắp rang bơ khi xem phim.
+pie|パイ|bánh nướng|pie|Mom baked an apple pie.|おかあさんが アップルパイを やきました。|Mẹ nướng một chiếc bánh táo.
+pudding|プリン|bánh pudding|custard|The yellow pudding is soft.|きいろい プリンは やわらかいです。|Bánh pudding màu vàng thật mềm.
+tea|おちゃ|trà|teacup-without-handle|Grandpa drinks hot green tea.|おじいちゃんは あつい おちゃを のみます。|Ông uống trà xanh nóng.
+soup|スープ|món súp (canh)|pot-of-food|This hot soup is yummy.|この あつい スープは おいしいです。|Món súp nóng này thật ngon.
+burger|ハンバーガー|bánh mì kẹp thịt|hamburger|I want a big burger.|わたしは おおきい ハンバーガーが ほしいです。|Tớ muốn một chiếc bánh kẹp thịt to.
+fries|フライドポテト|khoai tây chiên|french-fries|These hot fries are salty.|この あつい ポテトは しおあじです。|Khoai tây chiên nóng này có vị mặn.`,
+sports: `
+baseball|やきゅう|bóng chày|baseball|We play baseball on Sunday.|にちようびに やきゅうを します。|Chủ nhật chúng tớ chơi bóng chày.
+tennis|テニス|quần vợt|tennis|She hits the tennis ball.|かのじょは テニスボールを うちます。|Bạn ấy đánh quả bóng quần vợt.
+basketball|バスケットボール|bóng rổ|basketball|He plays basketball at school.|かれは がっこうで バスケを します。|Cậu ấy chơi bóng rổ ở trường.
+volleyball|バレーボール|bóng chuyền|volleyball|We love to play volleyball.|わたしたちは バレーボールが だいすきです。|Chúng tớ rất thích chơi bóng chuyền.
+golf|ゴルフ|đánh gôn|flag-in-hole|Grandpa likes to play golf.|おじいちゃんは ゴルフが すきです。|Ông thích chơi đánh gôn.
+bowling|ボウリング|trò bowling|bowling|Bowling is fun for everyone.|ボウリングは みんなで たのしいです。|Trò bowling vui cho tất cả mọi người.
+boxing|ボクシング|quyền anh|boxing-glove|He wears red boxing gloves.|かれは あかい ボクシンググローブを つけます。|Cậu ấy đeo găng tay quyền anh đỏ.
+skating|スケート|trượt băng|ice-skate|I go skating on ice.|わたしは こおりの うえで スケートを します。|Tớ đi trượt băng trên mặt băng.
+surfing|サーフィン|lướt sóng|person-surfing|Surfing on big waves is fun.|おおきな なみで サーフィンは たのしいです。|Lướt sóng trên con sóng lớn thật vui.
+karate|からて|võ karate|martial-arts-uniform|My sister learns karate.|あねは からてを ならっています。|Chị tớ đang học võ karate.`,
+space: `
+earth|ちきゅう|Trái Đất|globe-showing-asia-australia|We all live on Earth.|わたしたちは みんな ちきゅうに すんでいます。|Tất cả chúng ta sống trên Trái Đất.
+planet|わくせい|hành tinh|ringed-planet|That planet has bright rings.|あの わくせいには わっかが あります。|Hành tinh kia có vành đai sáng.
+alien|うちゅうじん|người ngoài hành tinh|alien|The green alien waves hello.|みどりの うちゅうじんが てを ふります。|Người ngoài hành tinh xanh vẫy tay chào.
+comet|すいせい|sao chổi|comet|A bright comet flies past.|あかるい すいせいが とんでいきます。|Một ngôi sao chổi sáng bay qua.
+satellite|じんこうえいせい|vệ tinh|satellite|The satellite circles our Earth.|じんこうえいせいは ちきゅうを まわります。|Vệ tinh bay quanh Trái Đất của chúng ta.
+telescope|ぼうえんきょう|kính thiên văn|telescope|Look through my big telescope.|おおきな ぼうえんきょうで のぞいてね。|Hãy nhìn qua kính thiên văn to của tớ.
+wind|かぜ|gió|wind-face|The strong wind blows leaves.|つよい かぜが はっぱを ふきます。|Cơn gió mạnh thổi bay lá.
+lightning|かみなり|tia chớp (sét)|high-voltage|Bright lightning flashes in the sky.|そらに あかるい かみなりが ひかります。|Tia chớp sáng lóe lên trên bầu trời.
+tornado|たつまき|lốc xoáy|tornado|A big tornado spins fast.|おおきな たつまきが はやく まわります。|Cơn lốc xoáy lớn quay nhanh.
+volcano|かざん|núi lửa|volcano|Smoke comes from the volcano.|かざんから けむりが でています。|Khói bốc ra từ ngọn núi lửa.`,
+fairy: `
+dragon|ドラゴン|con rồng|dragon|My friendly dragon can fly.|わたしの やさしい ドラゴンは とべます。|Chú rồng thân thiện của tớ biết bay.
+unicorn|ユニコーン|kỳ lân một sừng|unicorn|The white unicorn runs fast.|しろい ユニコーンが はやく はしります。|Kỳ lân trắng chạy thật nhanh.
+ghost|おばけ|con ma|ghost|The little ghost says boo!|ちいさな おばけが ばあっと いいます。|Con ma nhỏ kêu hù kìa!
+troll|トロール|người khổng lồ troll|troll|A funny troll lives here.|おもしろい トロールが ここに すんでいます。|Một chú troll vui tính sống ở đây.
+wand|まほうの つえ|đũa thần|magic-wand|Wave the shiny magic wand!|ぴかぴかの まほうの つえを ふって！|Hãy vẫy chiếc đũa thần lấp lánh nào!
+sword|けん|thanh kiếm|dagger|The hero holds a sword.|ゆうしゃは けんを もっています。|Người anh hùng cầm một thanh kiếm.
+shield|たて|chiếc khiên|shield|The strong shield protects me.|つよい たてが わたしを まもります。|Chiếc khiên chắc chắn bảo vệ tớ.
+jewel|ほうせき|viên ngọc quý|gem-stone|This red jewel shines brightly.|この あかい ほうせきは かがやきます。|Viên ngọc đỏ này tỏa sáng rực rỡ.
+arrow|や|mũi tên|bow-and-arrow|The arrow flew very far.|やは とても とおくまで とびました。|Mũi tên bay thật xa.
+pumpkin|かぼちゃ|quả bí ngô|jack-o-lantern|We carve a big pumpkin.|おおきな かぼちゃを ほります。|Chúng tớ khắc một quả bí ngô to.`
 };
 
 // id, tên Nhật, tên Việt, màu nền, màu đậm, hình trang trí đảo, tên quái vật (ja, vi)
@@ -238,7 +304,7 @@ const THEMES = [
   ['home','おうち','Ngôi nhà','#f7a8b8','#9b3157',['house','bed','key'],'ドアラン','Doaran'],
   ['clothes','ふく','Quần áo','#c3a6ff','#5a37a0',['dress','top-hat','socks'],'フクロン','Fukuron'],
   ['actions','うごき','Hành động','#ff9f5a','#a13f08',['person-running','woman-dancing','person-climbing'],'ピョンタ','Pyonta'],
-  // vùng biển mới (từ đảo NEWSEA): mở khi thắng trùm đảo đầu tiên
+  // vùng biển 2 (từ đảo NEWSEA): mở khi đảo đầu tiên đạt
   ['people','かぞくと ひと','Gia đình và mọi người','#ffb3c7','#a33a62',['people-hugging','baby','old-man'],'ハートン','Haton'],
   ['toys','おもちゃと がっき','Đồ chơi, nhạc cụ','#63d6cd','#136f69',['robot','soccer-ball','guitar'],'ピコピコ','Pikopiko'],
   ['sea','うみの いきもの','Sinh vật biển','#6fb4ff','#1c4f9c',['spouting-whale','octopus','dolphin'],'ザブーン','Zabun'],
@@ -246,13 +312,22 @@ const THEMES = [
   ['feelings','きもちと ようす','Cảm xúc','#ffdc62','#8f6200',['grinning-face-with-big-eyes','pouting-face','hot-face'],'ニコプン','Nikopun'],
   ['zoo','どうぶつえん','Sở thú','#e0a56e','#7d4a1f',['elephant','giraffe','panda'],'ドシドシ','Doshidoshi'],
   ['town','まち','Thị trấn','#aab6d0','#434e6b',['tokyo-tower','castle','station'],'ビルゴン','Birugon'],
-  ['jobs','おしごと','Nghề nghiệp','#f59aa8','#962b45',['astronaut','police-officer','cook'],'ハタラキン','Hatarakin']
+  ['jobs','おしごと','Nghề nghiệp','#f59aa8','#962b45',['astronaut','police-officer','cook'],'ハタラキン','Hatarakin'],
+  // vùng biển 3 (từ đảo SEA3): mở khi đạt ít nhất 4 đảo bất kỳ
+  ['bugs','むし','Côn trùng, vật nhỏ','#98db63','#2e7d22',['butterfly','lady-beetle','frog'],'ムシゴン','Mushigon'],
+  ['farm','ぼくじょうと とり','Nông trại và chim','#f2c166','#9c6010',['duck','horse','owl'],'コケトン','Koketon'],
+  ['snacks','おやつ','Ăn vặt','#ff9cb8','#b53362',['doughnut','chocolate-bar','hamburger'],'モグリン','Mogurin'],
+  ['sports','スポーツ','Thể thao','#5ec4f0','#16649c',['basketball','tennis','baseball'],'ダッシュン','Dasshun'],
+  ['space','うちゅうと ちきゅう','Vũ trụ và Trái Đất','#8b8ef5','#363399',['ringed-planet','alien','volcano'],'ホシドン','Hoshidon'],
+  ['fairy','おとぎばなし','Truyện cổ tích','#d991f5','#7b2a9e',['dragon','unicorn','magic-wand'],'マホリン','Mahorin']
 ].map(([id,ja,vi,c,d,art,mja,mvi]) => ({id,ja,vi,c,d,art,mja,mvi,
   words: RAW[id].trim().split('\n').map(l => {
     const [en,wja,wvi,pic,s,sja,svi] = l.trim().split('|');
     return {id:en, en, ja:wja, vi:wvi, pic, s, sja, svi, th:id};
   })}));
 const NEWSEA = 12;
+const SEA3 = 20;
+const PASS = 16; // số sao tối thiểu (cùng với cả 8 màn có ít nhất 1 sao) để đạt đảo và mở đảo tiếp theo (tối đa 24)
 const WORDS = Object.fromEntries(THEMES.flatMap(t => t.words).map(w => [w.id, w]));
 
 // Bảng chữ cái: chữ | từ | hình | Nhật | Việt
@@ -341,8 +416,23 @@ const T = {
   lose:['おしい！ もういちど やってみよう','Tiếc quá! Thử lại nào'], loseSub:['まちがえた ことばを ずかんで みると つよくなるよ','Xem lại từ sai trong Từ điển để mạnh hơn nhé'],
   again:['もういちど','Chơi lại'], toMap:['ちずへ','Về bản đồ'], nextSt:['つぎの ステージ','Màn tiếp theo'], nextIsl:['つぎの しまへ','Sang đảo mới'],
   lvup:['レベルアップ！','Lên cấp!'], evo:['ドラゴンが せいちょうした！','Rồng con đã lớn lên!'],
-  sea2:['あたらしい うみ','Vùng biển mới'], sea2D:['8つの しまが みつかったよ！ いってみよう','Tìm thấy 8 hòn đảo mới! Đi xem nào'], lock2:['さいしょの しまの ボスに かつと ひらくよ','Thắng trùm đảo đầu tiên để mở'],
-  lock:['まえの しまの ボスに かつと ひらくよ','Thắng trùm đảo trước để mở'], lockSt:['まえの ステージを クリアしてね','Hãy qua màn trước đã'],
+  sea2:['あたらしい うみ','Vùng biển mới'], sea2D:['さいしょの しまを クリアしたよ！ 8つの しまへ いってみよう','Đã đạt đảo đầu tiên! Khám phá 8 đảo mới nào'], lock2:['さいしょの しまを クリアすると ひらくよ','Đạt đảo đầu tiên để mở'],
+  sea3:['3ばんめの うみ','Vùng biển 3'], sea3D:['4つの しまを クリアしたよ！ 6つの あたらしい しまへ いってみよう','Đã đạt 4 đảo! Khám phá 6 đảo mới nào'], lock3:['どの しまでも 4つ クリアすると ひらくよ','Đạt 4 đảo bất kỳ để mở'],
+  lock:['まえの しまを クリアすると ひらくよ','Đạt đảo trước để mở'], lockSt:['まえの ステージを クリアしてね','Hãy qua màn trước đã'],
+  lockBoth:['{t}の しま：まだ {s}ステージ、ほし あと {n}こ','Đảo {t}: còn {s} màn chưa chơi, cần thêm {n} sao'],
+  lockStOnly:['{t}の しま：まだ {s}ステージ クリアしてないよ','Đảo {t}: còn {s} màn chưa chơi'],
+  lockStarOnly:['{t}の しま：ほし あと {n}こ たりないよ','Đảo {t}: cần thêm {n} sao'],
+  lockSea3:['どの しまでも 4つ クリアすると ひらくよ（あと {n}つ）','Đạt 4 đảo bất kỳ để mở (còn thiếu {n} đảo)'],
+  islNeed:['ほし：{n} / {p}（つぎの しまを ひらく）','Sao: {n} / {p} để mở đảo tiếp theo'],
+  leftSt:['まだ {n}ステージ のこっているよ','Còn {n} màn chưa chơi'],
+  retryHint:['ほしが たりないよ！ ほし3つを めざそう','Chưa đủ sao! Chơi lại màn dưới 3 sao nhé'],
+  islPass:['この しまは クリア！','Đảo này đã đạt!'],
+  moreStars:['ほしを もっと あつめよう','Kiếm thêm sao'],
+  newIslOpen:['あたらしい しまが ひらいたよ！','Đảo mới đã mở!'],
+  needBoth:['まだ {s}ステージ、ほし あと {n}こで つぎの しまが ひらくよ','Còn {s} màn chưa chơi, cần thêm {n} sao để mở đảo mới'],
+  needStOnly:['まだ {s}ステージ クリアすると つぎの しまが ひらくよ','Còn {s} màn chưa chơi để mở đảo mới'],
+  needStarOnly:['ほし あと {n}こで つぎの しまが ひらくよ','Cần thêm {n} sao để mở đảo mới'],
+  missTitle:['もういちど おぼえたい ことば','Từ cần nhớ lại'],
   daily:['きょうの チャレンジ','Thử thách hôm nay'], dailyD:['にがてな ことばを 10もん ふくしゅう','Ôn 10 câu, ưu tiên từ con hay quên'],
   dailyDone:['きょうの ボーナスは もらったよ。まだ れんしゅう できるよ！','Hôm nay đã nhận thưởng rồi. Vẫn luyện thêm được!'],
   dailyBonus:['クリアすると コインが 2ばい','Hoàn thành được gấp đôi xu'], dailyNo:['まず しまで ことばを 5つ おぼえてね','Hãy học 5 từ trên đảo trước nhé'],
@@ -363,6 +453,11 @@ const T = {
   echo:['おぼえて タッチ','Nhớ theo rồng'], echoD:['きこえた じゅんばんに えを タッチ','Nghe chuỗi từ rồi chạm đúng thứ tự'], echoQ:['きこえた じゅんばんに タッチしよう','Chạm hình theo thứ tự con nghe thấy'],
   tower:['ドラゴン タワー','Tháp rồng'], towerD:['20かいを めざして クイズに ちょうせん','Leo 20 tầng với câu đố tổng hợp'], floor:['かい','Tầng'], heal:['ハートが 1つ かいふく！','Hồi 1 tim!'], towerAt:['ここまで のぼったよ','Đã leo tới'],
   whack:['モンスター たたき','Đập quái vật'], whackD:['きこえた えを もつ モンスターを タッチ','Nghe rồi chạm quái vật cầm đúng hình'],
+  race:['モンスター レース','Đua với quái vật'], raceD:['きこえた えを えらんで モンスターと きょうそう','Nghe từ chọn hình để đua với quái vật'],
+  raceWin:['ゴール！ モンスターに かったよ！','Về đích trước! Con thắng quái vật rồi!'], raceLose:['もうちょっと だったね！ つぎは かつぞ！','Suýt nữa thì thắng rồi! Lần sau cố lên nhé!'],
+  wins:['かった かいすう','Số trận thắng'], turbo:['ターボ！','Tăng tốc!'],
+  guess:['ひみつの え','Hình bí mật'], guessD:['すこしずつ みえる えを はやく あてよう','Đoán hình hé lộ dần, càng sớm càng nhiều điểm'], guessQ:['なんの えかな？','Đây là hình gì nhỉ?'],
+  catch:['もじ キャッチ','Hứng chữ'], catchD:['おちてくる もじを じゅんばんに うけとめよう','Hứng chữ cái rơi theo đúng thứ tự'],
   chest:['たからばこを あけよう！','Chạm mở rương báu!'], stkNew:['あたらしい シール！','Nhãn dán mới!'],
   stickers:['シール ちょう','Bộ nhãn dán'], stickersD:['たからばこから あつめよう','Mở rương báu để sưu tầm'],
   pet:['ドラゴンを タッチ','Chạm rồng con'], petHint:['ドラゴンを タッチしてね！','Chạm vào rồng con nhé!'], petHi:['いっしょに あそぼう！','Cùng chơi nào!'],

@@ -13,7 +13,7 @@ const num = (v, max = 1e7) => Number.isFinite(+v) ? Math.min(max, Math.max(0, Ma
 function clean(o) {               // chỉ nhận dữ liệu hợp lệ (mã lưu có thể bị dán sai)
   o = o && typeof o === 'object' ? o : {};
   const d0 = today();
-  const s = { v:1, lang:o.lang === 'vi' ? 'vi' : 'ja', xp:num(o.xp), coins:num(o.coins), streak:num(o.streak), day:num(o.day), abc:num(o.abc, 3), open:!!o.open, music:o.music !== false, best:num(o.best), tower:num(o.tower, 20), whack:num(o.whack), deco:[], stars:{}, w:{}, hats:[], hat:'', skins:[], skin:'', stk:[], q:null };
+  const s = { v:1, lang:o.lang === 'vi' ? 'vi' : 'ja', xp:num(o.xp), coins:num(o.coins), streak:num(o.streak), day:num(o.day), abc:num(o.abc, 3), open:!!o.open, music:o.music !== false, best:num(o.best), tower:num(o.tower, 20), whack:num(o.whack), race:num(o.race), guess:num(o.guess), deco:[], stars:{}, w:{}, hats:[], hat:'', skins:[], skin:'', stk:[], q:null };
   for (const t of THEMES) s.stars[t.id] = [0,1,2,3,4,5,6,7].map(i => num(o.stars?.[t.id]?.[i], 3));
   for (const id in WORDS) { const x = o.w?.[id]; if (x) s.w[id] = { b:num(x.b, 5), t:num(x.t) }; }
   for (const [h] of HATS) if (Array.isArray(o.hats) && o.hats.includes(h)) s.hats.push(h);
@@ -149,7 +149,32 @@ function title() {
 const flip = () => { S.lang = S.lang === 'vi' ? 'ja' : 'vi'; save(); };
 
 /* ---------- khung chính ---------- */
-const isOpen = i => S.open || i === 0 || S.stars[THEMES[i === NEWSEA ? 0 : i - 1].id][5] > 0;
+const fmt = (k, m) => t(k).replace(/\{(\w+)\}/g, (_, x) => m[x]);
+const starsOf = i => S.stars[THEMES[i].id];
+const sumStars = i => starsOf(i).reduce((a, b) => a + b, 0);
+const passed = i => { const st = S.stars[THEMES[i]?.id]; return !!st && st.every(x => x > 0) && st.reduce((a, b) => a + b, 0) >= PASS; };
+const passedCount = () => THEMES.filter((_, i) => passed(i)).length;
+const isOpen = i => {
+  if (S.open || i === 0) return true;
+  if (S.stars[THEMES[i].id].some(x => x > 0)) return true;
+  if (i === NEWSEA) return passed(0);
+  if (i === SEA3) return passedCount() >= 4;
+  return passed(i - 1);
+};
+function lockMsg(i) {
+  if (i === SEA3) return fmt('lockSea3', { n: Math.max(1, 4 - passedCount()) });
+  const req = i === NEWSEA ? 0 : i - 1, st = starsOf(req);
+  const leftSt = st.filter(x => !x).length, needS = Math.max(0, PASS - sumStars(req)), nm = nameOf(THEMES[req]);
+  if (leftSt && needS) return fmt('lockBoth', { t: nm, s: leftSt, n: needS });
+  if (leftSt) return fmt('lockStOnly', { t: nm, s: leftSt });
+  return fmt('lockStarOnly', { t: nm, n: Math.max(1, needS) });
+}
+function missMsg(i) {
+  const st = starsOf(i), leftSt = st.filter(x => !x).length, needS = Math.max(0, PASS - sumStars(i));
+  if (leftSt && needS) return fmt('needBoth', { s: leftSt, n: needS });
+  if (leftSt) return fmt('needStOnly', { s: leftSt });
+  return fmt('needStarOnly', { n: Math.max(1, needS) });
+}
 const alive = () => S.day >= today() - 1 ? S.streak : 0;
 function frame(cur, cls, body, redraw) {
   const L = level(), n = [['map','world-map',map],['review','video-game',review],['book','open-book',book],['friends','red-heart',friends],['room','t-rex',room]];
@@ -163,39 +188,64 @@ function frame(cur, cls, body, redraw) {
 
 function map() {
   const cols = innerWidth > 760 ? 3 : 2;
-  const cur = Math.max(0, THEMES.findIndex((x, i) => isOpen(i) && !S.stars[x.id][5]));
-  const cells = [{ abc:1 }, ...THEMES], top2 = Math.ceil((NEWSEA + 1) / cols) + 1;      // hàng đầu của vùng biển mới
-  const isl = cells.map((x, i) => {
-    const k = i - 1, far = k >= NEWSEA, j = far ? k - NEWSEA : i, q = Math.floor(j / cols), c = q % 2 ? cols - 1 - j % cols : j % cols, r = far ? q + top2 : q;
-    const pos = `style="grid-column:${c + 1};grid-row:${r + 1}"`;
-    if (x.abc) return `<button class="isl" data-i="-1" ${pos}>${island('#ffe9b8', '#e0b060')}<span class="art">${img('input-latin-letters')}${img('palm-tree')}${img('spiral-shell')}</span><span class="sign">${t('abc')}<span>${starRow(S.abc)}</span></span></button>`;
-    const op = isOpen(k), sum = S.stars[x.id].reduce((a, b) => a + b, 0);
-    return `<button class="isl ${op ? '' : 'locked'} ${k === cur ? 'now' : ''}" data-i="${k}" ${pos}>${island(x.c, x.d)}<span class="art">${x.art.map(a => img(a)).join('')}</span>${k === cur ? `<span class="here">${me()}</span>` : ''}<span class="sign">${nameOf(x)}<span>${op ? img('star') + sum + ' / 24' : img('locked')}</span></span></button>`;
-  }).join('');
+  const cur = THEMES.findIndex((_, i) => isOpen(i) && !passed(i));
+  const groups = [
+    { head: null, items: [{ abc:1 }, ...THEMES.slice(0, NEWSEA).map((th, i) => ({ th, k:i }))] },
+    { head: 'sea2', items: THEMES.slice(NEWSEA, SEA3).map((th, i) => ({ th, k:NEWSEA + i })) },
+    { head: 'sea3', items: THEMES.slice(SEA3).map((th, i) => ({ th, k:SEA3 + i })) }
+  ];
+  let row = 0, heads = '', isl = '', idx = 0;
+  const spans = [];
+  for (const g of groups) {
+    if (g.head) {
+      heads += `<h2 class="sea2" data-sea="${g.head}" style="grid-row:${row + 1}">${t(g.head)}</h2>`;
+      row++;
+    }
+    const start = idx;
+    g.items.forEach((item, j) => {
+      const q = Math.floor(j / cols), c = q % 2 ? cols - 1 - j % cols : j % cols, r = row + q;
+      const pos = `style="grid-column:${c + 1};grid-row:${r + 1}"`;
+      if (item.abc) {
+        isl += `<button class="isl" data-i="-1" ${pos}>${island('#ffe9b8', '#e0b060')}<span class="art">${img('input-latin-letters')}${img('palm-tree')}${img('spiral-shell')}</span><span class="sign">${t('abc')}<span>${starRow(S.abc)}</span></span></button>`;
+      } else {
+        const x = item.th, k = item.k, op = isOpen(k), ok = passed(k), sum = sumStars(k);
+        isl += `<button class="isl ${op ? '' : 'locked'} ${ok ? 'done' : ''} ${k === cur ? 'now' : ''}" data-i="${k}" ${pos}>${island(x.c, x.d)}<span class="art">${x.art.map(a => img(a)).join('')}</span>${k === cur ? `<span class="here">${me()}</span>` : ''}<span class="sign">${nameOf(x)}<span>${op ? (ok ? img('trophy', 'tr') : '') + img('star') + sum + ' / 24' : img('locked')}</span></span></button>`;
+      }
+      idx++;
+    });
+    spans.push([start, idx]);
+    row += Math.ceil(g.items.length / cols);
+  }
   const learned = Object.keys(S.w).length;
   frame('map', 'mapbox', `${learned >= 5 && S.day !== today() ? `<button class="banner" id="daily">${img('wrapped-gift')}<span><b>${t('daily')}</b><small>${t('dailyBonus')}</small></span></button>` : ''}
-    ${isOpen(NEWSEA) && !S.stars[THEMES[NEWSEA].id][0] ? `<button class="banner" id="sea2">${img('world-map')}<span><b>${t('sea2')}</b><small>${t('sea2D')}</small></span></button>` : ''}
-    <div class="isles" style="grid-template-columns:repeat(${cols},minmax(0,1fr))"><svg class="path"></svg>${isl}<h2 class="sea2" style="grid-row:${top2}">${t('sea2')}</h2></div><button class="link" id="par">${t('parent')}</button>`, map);
+    ${isOpen(NEWSEA) && !starsOf(NEWSEA).some(x => x > 0) ? `<button class="banner" id="sea2">${img('world-map')}<span><b>${t('sea2')}</b><small>${t('sea2D')}</small></span></button>` : ''}
+    ${isOpen(SEA3) && !starsOf(SEA3).some(x => x > 0) ? `<button class="banner" id="sea3">${img('world-map')}<span><b>${t('sea3')}</b><small>${t('sea3D')}</small></span></button>` : ''}
+    <div class="isles" style="grid-template-columns:repeat(${cols},minmax(0,1fr))"><svg class="path"></svg>${isl}${heads}</div><button class="link" id="par">${t('parent')}</button>`, map);
   const draw = () => {
     const p = $$('.isl').map(e => [e.offsetLeft + e.offsetWidth / 2, e.offsetTop + e.offsetHeight * .5]);
     if (!p.length) return;
-    $('.path').innerHTML = [p.slice(0, NEWSEA + 1), p.slice(NEWSEA + 1)].map(p => `<polyline points="${p.map(a => a.join()).join(' ')}" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 20" opacity=".9"/>`).join('');
+    $('.path').innerHTML = spans.map(([a, b]) => `<polyline points="${p.slice(a, b).map(x => x.join()).join(' ')}" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 20" opacity=".9"/>`).join('');
   };
   draw(); const ro = new ResizeObserver(draw); ro.observe($('.isles')); offs.push(() => ro.disconnect());
   let w = innerWidth > 760; const rs = () => { if (w !== innerWidth > 760) map(); }; addEventListener('resize', rs); offs.push(() => removeEventListener('resize', rs));
-  $$('.isl').forEach(b => on(b, () => { const i = +b.dataset.i; if (i < 0) return sfx('tap'), abc(); if (!isOpen(i)) return sfx('no'), toast(t(i === NEWSEA ? 'lock2' : 'lock')); sfx('tap'); stages(i); }));
-  on($('#sea2'), () => { sfx('tap'); $('.sea2').scrollIntoView({ behavior:calm ? 'auto' : 'smooth', block:'start' }); });
+  $$('.isl').forEach(b => on(b, () => { const i = +b.dataset.i; if (i < 0) return sfx('tap'), abc(); if (!isOpen(i)) return sfx('no'), toast(lockMsg(i)); sfx('tap'); stages(i); }));
+  on($('#sea2'), () => { sfx('tap'); $('[data-sea="sea2"]')?.scrollIntoView({ behavior:calm ? 'auto' : 'smooth', block:'start' }); });
+  on($('#sea3'), () => { sfx('tap'); $('[data-sea="sea3"]')?.scrollIntoView({ behavior:calm ? 'auto' : 'smooth', block:'start' }); });
   on($('#daily'), daily); on($('#par'), parent);
-  if (cur > 1) $(`.isl[data-i="${cur}"]`).scrollIntoView({ block:'center' });
+  if (cur > 1) $(`.isl[data-i="${cur}"]`)?.scrollIntoView({ block:'center' });
 }
 
 function stages(i) {
   const th = THEMES[i], st = S.stars[th.id], ic = ['open-book','open-book','balloon','puzzle-piece','input-latin-letters','','writing-hand',''];
-  const now = st.findIndex(x => !x);
+  const now = st.findIndex(x => !x), sum = sumStars(i), leftSt = st.filter(x => !x).length, ok = passed(i), needRetry = leftSt === 0 && !ok;
+  const progHtml = `<div class="isl-prog ${ok ? 'done' : ''}"><div class="isl-ptxt">${ok
+    ? `${img('trophy')}<b>${t('islPass')}</b><span>${img('star')}${sum} / 24</span>`
+    : `<span>${img('star')}<b>${fmt('islNeed', { n: sum, p: PASS })}</b></span><small>${leftSt ? fmt('leftSt', { n: leftSt }) : t('retryHint')}</small>`}</div>
+    <div class="bar"><i style="width:${Math.min(100, (ok ? 1 : sum / PASS) * 100)}%"></i></div></div>`;
   show(`<div class="screen th" style="--c:${th.c};--d:${th.d}"><header class="top"><button class="x" id="bk" aria-label="${t('map')}">${BACK}</button><h2>${nameOf(th)}</h2></header>
-    <main class="fill"><div class="wrap stages">${T.st.map((n, k) => { const op = S.open || k === 0 || st[k - 1] > 0;
+    <main class="fill"><div class="wrap">${progHtml}<div class="stages">${T.st.map((n, k) => { const op = S.open || k === 0 || st[k - 1] > 0;
       const icon = k === 5 ? monster(i) : k === 7 ? `<span class="sico">${monster(i)}${img('crown', 'cr')}</span>` : img(op ? ic[k] : 'locked');
-      return `<button class="stage ${op ? '' : 'locked'} ${k === now && op ? 'now' : ''}" data-k="${k}">${icon}<span><b>${t(n)}</b><small>${t(T.std[k])}</small>${starRow(st[k])}</span></button>`; }).join('')}</div></main></div>`);
+      return `<button class="stage ${op ? '' : 'locked'} ${k === now && op ? 'now' : ''} ${needRetry && st[k] < 3 ? 'retry' : ''}" data-k="${k}">${icon}<span><b>${t(n)}</b><small>${t(T.std[k])}</small>${starRow(st[k])}</span></button>`; }).join('')}</div></div></main></div>`);
   on($('#bk'), map); tune('menu');
   $$('.stage').forEach((b, k) => on(b, () => { if (b.classList.contains('locked')) return sfx('no'), toast(t('lockSt')); sfx('tap'); play(i, k); }));
 }
@@ -220,7 +270,7 @@ const combo = n => {
 
 function play(i, k) {
   const th = THEMES[i]; missed = new Set(); topRun = 0; preload(th.words);
-  const tier = i < 3 ? 0 : i < 8 ? 1 : i < NEWSEA ? 2 : i < NEWSEA + 2 ? 0 : i < NEWSEA + 5 ? 1 : 2, back = () => stages(i);
+  const tier = i < 3 ? 0 : i < 8 ? 1 : i < NEWSEA ? 2 : i < NEWSEA + 2 ? 0 : i < NEWSEA + 5 ? 1 : i < SEA3 ? 2 : i < SEA3 + 3 ? 1 : 2, back = () => stages(i);
   const fin = (miss, good = true) => finish({ i, k, miss, good });
   if (k < 2) learn(th, th.words.slice(k * 5, k * 5 + 5), tier, back, fin);
   else if (k === 2) balloons(th, tier, back, fin);
@@ -416,6 +466,8 @@ function finish({ i, k, miss, good, special, dbl, note:extra }) {
   const L0 = level().l; let xp = good ? 30 + stars * 10 + (k === 7 ? 50 : k === 5 ? 30 : 0) : 10, coins = good ? 5 + stars * 5 + (k === 7 ? 30 : k === 5 ? 15 : 0) : 2, newFriend = false;
   if (dbl) coins *= 2;
   const bonus = good && topRun >= 3 ? Math.min(10, topRun) : 0; coins += bonus;
+  const wasPassed = i >= 0 && passed(i);
+  const openBefore = i >= 0 ? THEMES.map((_, idx) => isOpen(idx)) : [];
   if (i >= 0 && good) { const st = S.stars[THEMES[i].id]; newFriend = k === 5 && !st[5]; st[k] = Math.max(st[k], stars); }
   if (i === -1 && good) S.abc = Math.max(S.abc, stars);
   S.xp += xp; S.coins += coins; save();
@@ -424,14 +476,32 @@ function finish({ i, k, miss, good, special, dbl, note:extra }) {
   if (good && stars === 3) qAdd('star3', 1);
   const L = level(), up = L.l > L0, evo = stageOf(L.l) > stageOf(L0), rest = Date.now() - playStart > 20 * 6e4; if (rest) playStart = Date.now();
   const hero = newFriend ? monster(i) : (evo || up || !good) ? me() : '';
-  const nextPlay = k < 5 || k === 6, canNext = i >= 0 && good && (nextPlay || (k === 5 && i < THEMES.length - 1));
-  const canBonus = i >= 0 && good && k === 5 && !S.stars[THEMES[i].id][6];
+  const nowPassed = i >= 0 && passed(i);
+  const justPassed = i >= 0 && good && !wasPassed && nowPassed;
+  const newlyOpened = justPassed && THEMES.some((_, idx) => !openBefore[idx] && isOpen(idx));
+  let nxTxt = '', nxAct = null, passNote = '';
+  if (i >= 0 && good) {
+    const hasNext = newlyOpened || (i < THEMES.length - 1 && isOpen(i + 1));
+    if (justPassed && hasNext) {
+      nxTxt = t('nextIsl'); nxAct = map;
+      if (newlyOpened) passNote = t('newIslOpen');
+    } else if (k < 7) {
+      nxTxt = t('nextSt'); nxAct = () => play(i, k + 1);
+    } else if (nowPassed) {
+      if (hasNext) { nxTxt = t('nextIsl'); nxAct = map; }
+    } else {
+      nxTxt = t('moreStars'); nxAct = () => stages(i);
+      passNote = missMsg(i);
+    }
+  }
+  const missList = [...(missed || [])].map(id => WORDS[id]).filter(Boolean).slice(0, 5);
   show(`<div class="screen res"><main class="fill">${hero}<h2>${good ? t('clear') : t('lose')}</h2>${newFriend ? `<p class="note">${(S.lang === 'vi' ? THEMES[i].mvi + ' ' : THEMES[i].mja) + t('bossWin')}</p>` : ''}
     ${good ? `<div class="big" role="img" aria-label="${stars}/3">${[1,2,3].map(n => img('star', n > stars ? 'o' : '')).join('')}</div>` : `<p>${t('loseSub')}</p>`}
     <div class="gain"><span>${img('sparkles')}+${xp}</span><span id="gcoins">${img('coin')}+${coins}</span></div>
     ${good ? `<button class="chest" id="chest" type="button">${img('wrapped-gift')}<span>${t('chest')}</span></button>` : ''}
-    <div class="bar"><i style="width:${L.xp / L.need * 100}%"></i></div>${up ? `<p class="note">${evo ? t('evo') : t('lvup')} ${t('lv')} ${L.l}</p>` : ''}${extra ? `<p class="note">${extra}</p>` : ''}${bonus ? `<p>${t('bonus')} +${bonus}</p>` : ''}${i >= 0 && good && (k < 2 || newFriend) ? `<p>${t('deco')}</p>` : ''}${rest ? `<p class="note">${t('rest')}</p>` : ''}
-    <div class="row">${canNext ? `<button class="btn" id="nx">${t(nextPlay ? 'nextSt' : 'nextIsl')}</button>` : ''}${canBonus ? `<button class="btn alt" id="bn">${t('bonusSt')}</button>` : ''}<button class="btn ${canNext ? 'alt' : ''}" id="ag">${t('again')}</button><button class="btn alt" id="mp">${t('toMap')}</button></div></main></div>`);
+    <div class="bar"><i style="width:${L.xp / L.need * 100}%"></i></div>${up ? `<p class="note">${evo ? t('evo') : t('lvup')} ${t('lv')} ${L.l}</p>` : ''}${passNote ? `<p class="note">${passNote}</p>` : ''}${extra ? `<p class="note">${extra}</p>` : ''}${bonus ? `<p>${t('bonus')} +${bonus}</p>` : ''}${i >= 0 && good && (k < 2 || newFriend) ? `<p>${t('deco')}</p>` : ''}${rest ? `<p class="note">${t('rest')}</p>` : ''}
+    ${missList.length ? `<div class="missed"><p>${t('missTitle')}</p><div class="mlist">${missList.map(w => `<button class="mword" data-w="${w.id}" type="button">${pic(w)}<span class="en">${w.en}</span></button>`).join('')}</div></div>` : ''}
+    <div class="row">${nxTxt ? `<button class="btn" id="nx">${nxTxt}</button>` : ''}<button class="btn ${nxTxt ? 'alt' : ''}" id="ag">${t('again')}</button><button class="btn alt" id="mp">${t('toMap')}</button></div></main></div>`);
   let chestOpened = false;
   const claimUnopened = () => {
     if (!good || chestOpened) return;
@@ -459,8 +529,8 @@ function finish({ i, k, miss, good, special, dbl, note:extra }) {
     sfx(up ? 'lv' : 'win'); const p = rnd(PRAISE.length); later(() => say('p_' + p, PRAISE[p]), 900);
     $('.fill').insertAdjacentHTML('beforeend', Array.from({ length:26 }, (_, n) => `<i class="conf" style="left:${2 + rnd(92)}%;background:${['#ffc93d','#ff5d4d','#5fe0d0','#fff','#a88bff'][n % 5]};animation-delay:${rnd(9) / 10}s"></i>`).join(''));
   }
-  on($('#nx'), () => { claimUnopened(); sfx('tap'); nextPlay ? play(i, k + 1) : map(); });
-  on($('#bn'), () => { claimUnopened(); sfx('tap'); play(i, 6); });
+  $$('.mword').forEach(b => on(b, () => { const w = WORDS[b.dataset.w]; if (w) sayW(w); }));
+  on($('#nx'), () => { claimUnopened(); sfx('tap'); nxAct(); });
   on($('#ag'), () => { claimUnopened(); again(); });
   on($('#mp'), () => { claimUnopened(); map(); });
 }
@@ -487,11 +557,11 @@ function review() {
       const n = Math.min(goal, S.q.n[idx]), got = S.q.g[idx], ready = !got && n >= goal;
       return `<button class="qcard ${ready ? 'ready' : ''} ${got ? 'got' : ''}" data-qi="${idx}" ${ready ? '' : 'disabled'}>${img(ic)}<span class="qbody"><b>${t('q_' + id)}</b><span class="bar"><i style="width:${n / goal * 100}%"></i></span><small>${n} / ${goal}</small></span><span class="qact">${got ? img('star') : ready ? `<span class="qget">${img('coin')}+20</span>` : `<span class="price">${img('coin')}20</span>`}</span></button>`;
     }).join('')}</div></section>`;
-  const games = [['fly','rocket',ok,t('need5'),S.best ? `${t('best2')} ${S.best} ${t('pts')}` : ''],['whack','',ok,t('need5'),S.whack ? `${t('best2')} ${S.whack} ${t('pts')}` : ''],['feed','fork-and-knife-with-plate',level().l > 1,t('egg'),''],['echo','ear',ok,t('need5'),''],['tower','tokyo-tower',ok10,t('need10'),S.tower ? `${t('best2')} ${fl(S.tower)}` : ''],['isle','desert-island',ids.length > 0,t('need5'),'']];
+  const games = [['fly','rocket',ok,t('need5'),S.best ? `${t('best2')} ${S.best} ${t('pts')}` : ''],['whack','',ok,t('need5'),S.whack ? `${t('best2')} ${S.whack} ${t('pts')}` : ''],['race','racing-car',ok,t('need5'),S.race ? `${t('wins')} ${S.race}` : ''],['guess','magnifying-glass-tilted-left',ok,t('need5'),S.guess ? `${t('best2')} ${S.guess} ${t('pts')}` : ''],['catch','basket',ok,t('need5'),''],['feed','fork-and-knife-with-plate',level().l > 1,t('egg'),''],['echo','ear',ok,t('need5'),''],['tower','tokyo-tower',ok10,t('need10'),S.tower ? `${t('best2')} ${fl(S.tower)}` : ''],['isle','desert-island',ids.length > 0,t('need5'),'']];
   frame('review', 'page', `<div class="wrap"><div class="home today">${me()}<div class="stat"><h2>${t('daily')}</h2><span>${ok ? t('dailyD') : t('dailyNo')}</span><span>${S.day === today() ? t('dailyDone') : t('dailyBonus')}</span>
     <span><b>${alive()}</b> ${t('streak')}</span>${ok ? `<button class="btn" id="go">${t('start')}</button>` : ''}</div></div>${qHtml}
     <div class="stages hub">${games.map(([k, ic, op, why, more]) => `<button class="stage ${op ? '' : 'locked'}" id="g-${k}">${op ? (ic ? img(ic) : monster(1)) : img('locked')}<span><b>${t(k)}</b><small>${op ? t(k + 'D') : why}</small>${more ? `<small><b>${more}</b></small>` : ''}</span></button>`).join('')}</div></div>`, review);
-  [['fly', fly], ['whack', whack], ['feed', feed], ['echo', echo], ['tower', tower], ['isle', myIsle]].forEach(([k, f]) => on($('#g-' + k), () => { if ($('#g-' + k).classList.contains('locked')) return sfx('no'); sfx('tap'); f(); }));
+  [['fly', fly], ['whack', whack], ['race', race], ['guess', guess], ['catch', catchL], ['feed', feed], ['echo', echo], ['tower', tower], ['isle', myIsle]].forEach(([k, f]) => on($('#g-' + k), () => { if ($('#g-' + k).classList.contains('locked')) return sfx('no'); sfx('tap'); f(); }));
   $$('.qcard.ready').forEach(b => on(b, () => {
     const idx = +b.dataset.qi; if (S.q.g[idx]) return;
     S.q.g[idx] = true; const all = S.q.g.every(Boolean), add = all ? 50 : 20;
@@ -765,6 +835,306 @@ function whack() {
   later(nextWord, 300);
 }
 
+/* ---------- Đua với quái vật ---------- */
+function lowWords(n, pool = known()) {
+  const ws = [];
+  while (ws.length < n) {
+    const batch = shuf(shuf(pool).sort((a, b) => S.w[a.id].b - S.w[b.id].b).slice(0, Math.min(pool.length, 12)));
+    if (ws.length && batch.length > 1 && batch[0] === ws[ws.length - 1]) [batch[0], batch[1]] = [batch[1], batch[0]];
+    ws.push(...batch);
+  }
+  ws.length = n;
+  return ws;
+}
+
+function race() {
+  missed = new Set(); topRun = 0;
+  const th = { c:'#ffbe6b', d:'#b8540b' }, all = known(), monIdx = rnd(THEMES.length);
+  let bag = [], prev = null;
+  const pickWord = () => {
+    if (!bag.length) bag = shuf(shuf(all).sort((a, b) => S.w[a.id].b - S.w[b.id].b).slice(0, Math.min(all.length, 12)));
+    if (bag[0] === prev && bag.length > 1) { const j = bag.findIndex(x => x !== prev); if (j > 0) [bag[0], bag[j]] = [bag[j], bag[0]]; }
+    let x = bag.shift();
+    if (x === prev && all.length > 1) x = shuf(all.filter(a => a !== prev))[0];
+    prev = x; return x;
+  };
+  preload(all.slice(0, 24));
+  shell(th, `<main class="fill race"><div class="tracks"><div class="lane lane-d"><div class="track-run"><div class="racer" id="rd">${me()}</div></div><div class="flag">${img('chequered-flag')}</div></div><div class="lane lane-m"><div class="track-run"><div class="racer" id="rm">${monster(monIdx)}</div></div><div class="flag">${img('chequered-flag')}</div></div></div><div class="sndrow">${spk()}</div><div class="choices" style="--n:3"></div></main>`, review);
+  tune('fly');
+  const rd = $('#rd'), rm = $('#rm'), k0 = tok;
+  let dp = 0, mp = 0, run = 0, miss = 0, w, first = true, busy = false, ended = false;
+  let lastTs = performance.now(), grace = 1000, qTime = 0;
+  const place = (el, p) => { const v = Math.min(100, Math.max(0, p)); el.style.left = v + '%'; el.style.transform = `translateX(${-v}%)`; };
+  place(rd, 0); place(rm, 0);
+  on($('#spk'), () => w && sayW(w));
+  const next = () => {
+    if (ended || k0 !== tok) return;
+    w = pickWord(); first = true; busy = false; grace = 1000; qTime = 0;
+    const pool = all.filter(x => x !== w);
+    const distPool = pool.length >= 2 ? pool : THEMES.find(x => x.id === w.th).words.filter(x => x !== w);
+    const opts = shuf([w, ...shuf(distPool).slice(0, 2)]);
+    $('.choices').innerHTML = opts.map((x, i) => `<button class="tile" aria-label="${i + 1}">${pic(x)}</button>`).join('');
+    later(() => sayW(w), 150);
+    $$('.tile').forEach((b, i) => on(b, () => {
+      if (ended || busy || b.classList.contains('bad')) return;
+      if (opts[i] === w) {
+        busy = true; b.classList.add('good');
+        run = first ? run + 1 : 0; topRun = Math.max(topRun, run); combo(run);
+        mark(w, first); qAdd('ans', 1);
+        const fast = qTime < 3000, turbo = run >= 3;
+        const step = 8.5 + (fast ? 1.5 : 0) + (turbo ? 2 : 0);
+        dp = Math.min(100, dp + step);
+        place(rd, dp); prog(dp / 100);
+        rd.classList.toggle('turbo', turbo);
+        sfx(turbo ? 'boing' : 'ok'); burst(b, turbo ? 14 : 10);
+        if (turbo) shoutAt(rd, CHEERS[run] || t('turbo'));
+        else if (CHEERS[run]) shoutAt(b, CHEERS[run]);
+        if (dp >= 100) {
+          ended = true; clearInterval(iv);
+          S.race++; save();
+          later(() => finish({ i:-8, k:0, miss, good:true, special:race, note:`${t('raceWin')} ・ ${t('wins')} ${S.race}` }), 600);
+        } else {
+          later(next, 450);
+        }
+      } else {
+        sfx('no'); b.classList.add('bad'); run = 0; combo(0); rd.classList.remove('turbo');
+        if (first) { miss++; mark(w, false); } first = false;
+        later(() => sayW(w), 350);
+      }
+    }));
+  };
+  const vis = () => { lastTs = performance.now(); };
+  document.addEventListener('visibilitychange', vis);
+  const iv = setInterval(() => {
+    if (ended || k0 !== tok) return;
+    const now = performance.now();
+    if (document.hidden) { lastTs = now; return; }
+    const dt = Math.min(250, Math.max(0, now - lastTs));
+    lastTs = now;
+    if (busy) return;
+    qTime += dt;
+    if (grace > 0) { grace -= dt; return; }
+    mp = Math.min(100, mp + dt * (100 / 51000));
+    place(rm, mp);
+    if (mp >= 100) {
+      ended = true; clearInterval(iv);
+      $$('.tile').forEach(b => b.disabled = true);
+      sfx('no');
+      later(() => finish({ i:-8, k:0, miss:Math.max(miss, 1), good:false, special:race, note:t('raceLose') }), 700);
+    }
+  }, 50);
+  offs.push(() => { clearInterval(iv); document.removeEventListener('visibilitychange', vis); });
+  next();
+}
+
+/* ---------- Hình bí mật ---------- */
+function guess() {
+  missed = new Set(); topRun = 0;
+  const th = { c:'#8fc9ff', d:'#1c5999' }, N = 10, all = known();
+  const ws = lowWords(N, all); preload(ws);
+  shell(th, `<main class="fill guess"><div class="gmeta"><p class="ask">${t('guessQ')}</p><span class="wscore"><b>0</b> ${t('pts')}</span></div><div class="secret"><div class="secret-img"></div><div class="cover"></div></div><div class="choices" style="--n:2"></div></main>`, review);
+  tune('menu');
+  const k0 = tok;
+  let n = 0, score = 0, miss = 0, run = 0, w, first = true, busy = false, covered = [], cells = [];
+  let lastTs = performance.now(), acc = 0;
+  const reveal = cnt => {
+    for (let j = 0; j < cnt && covered.length; j++) {
+      const idx = covered.pop();
+      cells[idx]?.classList.add('open');
+    }
+  };
+  const next = () => {
+    if (k0 !== tok) return;
+    w = ws[n]; first = true; busy = false; acc = 0; lastTs = performance.now();
+    prog(n / N);
+    $('.secret-img').innerHTML = pic(w);
+    $('.cover').innerHTML = Array.from({ length: 16 }, () => '<i></i>').join('');
+    cells = $$('.cover i');
+    covered = shuf(Array.from({ length: 16 }, (_, i) => i));
+    const pool = all.filter(x => x !== w);
+    const distPool = pool.length >= 3 ? pool : THEMES.find(x => x.id === w.th).words.filter(x => x !== w);
+    const opts = shuf([w, ...shuf(distPool).slice(0, 3)]);
+    $('.choices').innerHTML = opts.map(x => `<button class="tile"><span class="en">${x.en}</span></button>`).join('');
+    $$('.tile').forEach((b, i) => on(b, async () => {
+      if (busy || b.classList.contains('bad')) return;
+      if (opts[i] === w) {
+        busy = true; b.classList.add('good');
+        const pts = covered.length * 5 + 20;
+        reveal(covered.length);
+        score += pts; $('.wscore b').textContent = score;
+        run = first ? run + 1 : 0; topRun = Math.max(topRun, run); combo(run);
+        mark(w, first); qAdd('ans', 1);
+        sfx('ok'); burst(b); shoutAt($('.secret'), `+${pts}`);
+        n++; prog(n / N);
+        const k = tok;
+        await sayW(w);
+        if (k !== tok) return;
+        later(() => {
+          if (n < N) next();
+          else {
+            const rec = score > S.guess; if (rec) S.guess = score;
+            finish({ i:-9, k:0, miss, good:true, special:guess, note:`${score} ${t('pts')}${rec ? ' ・ ' + t('rec') : ''}` });
+          }
+        }, 450);
+      } else {
+        sfx('no'); b.classList.add('bad');
+        run = 0; combo(0);
+        if (first) { miss++; mark(w, false); } first = false;
+        reveal(2);
+      }
+    }));
+  };
+  const vis = () => { lastTs = performance.now(); };
+  document.addEventListener('visibilitychange', vis);
+  const iv = setInterval(() => {
+    if (k0 !== tok) return;
+    const now = performance.now();
+    if (document.hidden || busy) { lastTs = now; return; }
+    acc += Math.min(500, Math.max(0, now - lastTs));
+    lastTs = now;
+    if (acc >= 1000) { acc -= 1000; reveal(1); }
+  }, 100);
+  offs.push(() => { clearInterval(iv); document.removeEventListener('visibilitychange', vis); });
+  next();
+}
+
+/* ---------- Hứng chữ ---------- */
+function catchL() {
+  missed = new Set(); topRun = 0;
+  const th = { c:'#7ad9c0', d:'#14705e' }, all = known();
+  const sortLow = a => shuf(a).sort((x, y) => S.w[x.id].b - S.w[y.id].b);
+  const short = all.filter(w => w.en.length >= 3 && w.en.length <= 6);
+  const rest = all.filter(w => w.en.length < 3 || w.en.length > 6);
+  const pickShort = sortLow(short).slice(0, Math.min(short.length, 10));
+  const ws = [...shuf(pickShort), ...shuf(sortLow(rest))].slice(0, 5);
+  preload(ws);
+  shell(th, `<main class="catch"><div class="catch-top"><div class="catch-pic"></div><div class="catch-info"><div class="catch-row"><span class="catch-mean"></span><span class="hearts"></span></div><div class="slots"></div></div></div><div class="catch-field"><div class="catcher" id="catcher"><span class="cbask">${img('basket')}</span>${me()}</div></div></main>`, review);
+  tune('fly');
+  const field = $('.catch-field'), catcher = $('#catcher'), k0 = tok;
+  const ALPHA = [...'abcdefghijklmnopqrstuvwxyz'];
+  let wi = 0, col = 2, hearts = 5, miss = 0, run = 0, w, L = [], at = 0;
+  let wordMarked = false, wordBad = false, busy = false, ended = false;
+  let sinceRight = 0, lastCol = -1, spawnT = 0, waitVis = false;
+  const drops = [];
+  const hs = () => { $('.catch-top .hearts').innerHTML = [1,2,3,4,5].map(j => img('red-heart', j > hearts ? 'o' : '')).join(''); };
+  const goCol = c => { col = Math.max(0, Math.min(4, c)); catcher.style.left = col * 20 + '%'; };
+  hs(); goCol(2);
+  const clearDrops = () => {
+    clearTimeout(spawnT); spawnT = 0; waitVis = false;
+    while (drops.length) { const d = drops.pop(); d.hit = true; d.anim.cancel(); d.el.remove(); }
+  };
+  const spawn = () => {
+    if (ended || busy || k0 !== tok || at >= L.length) return;
+    const need = L[at];
+    const isRight = sinceRight >= 2 || Math.random() < .48;
+    const ch = isRight ? need : ALPHA.filter(c => c !== need)[rnd(25)];
+    sinceRight = ch === need ? 0 : sinceRight + 1;
+    const c = lastCol < 0 ? rnd(5) : (lastCol + 1 + rnd(4)) % 5;
+    lastCol = c;
+    const el = document.createElement('span');
+    el.className = 'drop en'; el.textContent = ch;
+    el.style.left = c * 20 + '%';
+    field.append(el);
+    const dist = Math.max(240, field.clientHeight + 70);
+    const fallMs = Math.round(4600 - wi * 280);
+    const anim = el.animate([{ transform:'translateY(0)' }, { transform:`translateY(${dist}px)` }], { duration:fallMs, easing:'linear', fill:'forwards' });
+    const item = { el, ch, col:c, anim, hit:false, right:ch === need };
+    drops.push(item);
+    anim.finished.then(() => {
+      el.remove();
+      const idx = drops.indexOf(item); if (idx >= 0) drops.splice(idx, 1);
+    }, () => {});
+  };
+  const schedSpawn = () => {
+    if (ended || busy || k0 !== tok) return;
+    const spawnMs = Math.max(950, 1300 - wi * 70);
+    spawnT = later(() => {
+      if (ended || busy || k0 !== tok) return;
+      if (document.hidden) { waitVis = true; return; }
+      spawn();
+      schedSpawn();
+    }, spawnMs);
+  };
+  const startWord = () => {
+    if (ended || k0 !== tok) return;
+    clearDrops();
+    w = ws[wi]; L = [...w.en]; at = 0; wordMarked = false; wordBad = false; busy = false; sinceRight = 2; lastCol = -1;
+    prog(wi / ws.length);
+    $('.catch-pic').innerHTML = pic(w);
+    $('.catch-mean').textContent = mean(w);
+    $('.catch-top .slots').innerHTML = L.map(() => '<b></b>').join('');
+    spawnT = later(() => {
+      if (ended || busy || k0 !== tok) return;
+      if (document.hidden) { waitVis = true; return; }
+      spawn(); schedSpawn();
+    }, 350);
+  };
+  const hitDrop = async d => {
+    d.hit = true; d.anim.cancel(); d.el.remove();
+    const idx = drops.indexOf(d); if (idx >= 0) drops.splice(idx, 1);
+    if (d.ch === L[at]) {
+      const slot = $$('.catch-top .slots b')[at];
+      if (slot) { slot.textContent = d.ch; slot.classList.add('on'); }
+      at++; sinceRight = 0;
+      qAdd('ans', 1); burst(catcher, 8);
+      if (at === L.length) {
+        busy = true; clearDrops();
+        $('.catch-top .slots').classList.add('done');
+        if (!wordMarked) { mark(w, true); wordMarked = true; }
+        run = wordBad ? 0 : run + 1; topRun = Math.max(topRun, run); combo(run);
+        if (CHEERS[run]) shoutAt(catcher, CHEERS[run]);
+        sfx('ok'); if (hearts < 5) { hearts++; hs(); } wi++; prog(wi / ws.length);
+        const k = tok;
+        await new Promise(r => later(r, 200));
+        if (k !== tok) return;
+        await sayW(w);
+        if (k !== tok) return;
+        later(() => wi < ws.length ? startWord() : finish({ i:-10, k:0, miss, good:true, special:catchL }), 400);
+      } else {
+        sfx('tap'); say('l_' + d.ch, d.ch);
+      }
+    } else if (!d.right) {                     // chữ từng đúng lúc rơi xuống thì không phạt
+      sfx('no'); run = 0; combo(0);
+      catcher.classList.remove('shake'); void catcher.offsetWidth; catcher.classList.add('shake');
+      if (!wordMarked) { mark(w, false); wordMarked = true; }
+      if (!wordBad) { wordBad = true; miss++; }
+      hearts--; hs();
+      if (hearts <= 0) {
+        ended = true; busy = true; clearDrops();
+        later(() => finish({ i:-10, k:0, miss:Math.max(miss, 1), good:false, special:catchL }), 700);
+      }
+    }
+  };
+  const colFromX = x => { const r = field.getBoundingClientRect(); return Math.floor((x - r.left) / r.width * 5); };
+  let dragging = false;
+  field.addEventListener('pointerdown', e => { dragging = true; try { field.setPointerCapture(e.pointerId); } catch {} goCol(colFromX(e.clientX)); });
+  field.addEventListener('pointermove', e => { if (dragging) goCol(colFromX(e.clientX)); });
+  const stopDrag = () => { dragging = false; };
+  field.addEventListener('pointerup', stopDrag); field.addEventListener('pointercancel', stopDrag);
+  const key = e => { if (e.key === 'ArrowLeft') goCol(col - 1); if (e.key === 'ArrowRight') goCol(col + 1); };
+  addEventListener('keydown', key);
+  const vis = () => {
+    if (document.hidden) drops.forEach(d => d.anim.pause());
+    else {
+      drops.forEach(d => d.anim.play());
+      if (waitVis && !busy && !ended && k0 === tok) { waitVis = false; spawn(); schedSpawn(); }
+    }
+  };
+  document.addEventListener('visibilitychange', vis);
+  const iv = setInterval(() => {
+    if (ended || busy || document.hidden || k0 !== tok) return;
+    const cr = catcher.getBoundingClientRect();
+    for (let j = drops.length - 1; j >= 0; j--) {
+      const d = drops[j];
+      if (d.hit || d.col !== col) continue;
+      const dr = d.el.getBoundingClientRect();
+      if (dr.bottom >= cr.top + 8 && dr.top <= cr.bottom - 10) { hitDrop(d); break; }
+    }
+  }, 30);
+  offs.push(() => { clearInterval(iv); clearDrops(); removeEventListener('keydown', key); document.removeEventListener('visibilitychange', vis); });
+  startWord();
+}
+
 /* ---------- Đảo của con ---------- */
 const MAXDECO = 40;
 function myIsle() {
@@ -877,7 +1247,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.ready.then(() => setTimeout(async () => {      // tải sẵn mọi file để chơi khi mất mạng
     const files = new Set([...ALL.flatMap(w => [`audio/w_${w.en}.mp3`, `audio/s_${w.en}.mp3`, /^[a-z]/.test(w.pic) && `img/${w.pic}.webp`]), ...ABC.flatMap(a => [`audio/l_${a.l}.mp3`, `audio/w_${a.en}.mp3`, `img/${a.pic}.webp`]),
       ...PRAISE.map((_, i) => `audio/p_${i}.mp3`), ...Object.keys(WANT).map(w => `audio/f_${w}.mp3`), ...['yum','no','full'].map(d => `audio/d_${d}.mp3`), ...HATS.map(h => `img/${h[0]}.webp`), ...THEMES.flatMap(x => x.art.map(a => `img/${a}.webp`)),
-      ...'speaker-high-volume turtle star locked red-heart sparkles coin fire balloon puzzle-piece input-latin-letters open-book wrapped-gift video-game musical-notes muted-speaker desert-island fork-and-knife-with-plate t-rex world-map palm-tree spiral-shell'.split(' ').map(n => `img/${n}.webp`)].filter(Boolean));
+      ...'speaker-high-volume turtle star locked red-heart sparkles coin fire balloon puzzle-piece input-latin-letters open-book wrapped-gift video-game musical-notes muted-speaker desert-island fork-and-knife-with-plate t-rex world-map palm-tree spiral-shell trophy racing-car chequered-flag magnifying-glass-tilted-left basket'.split(' ').map(n => `img/${n}.webp`)].filter(Boolean));
     for (const f of files) { try { await (await fetch(f)).arrayBuffer(); } catch { return; } }
   }, 4000));
 }

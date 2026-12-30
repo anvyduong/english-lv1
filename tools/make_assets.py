@@ -17,7 +17,8 @@ CHEER = "en-US-AnaNeural"     # giọng bé gái Mỹ, dùng cho lời khen
 UI = ("world-map open-book sparkles coin fire speaker-high-volume turtle locked red-heart star crown bullseye "
       "artist-palette crayon rainbow input-numbers abacus game-die trophy wrapped-gift gear t-rex hatching-chick "
       "counterclockwise-arrows-button balloon puzzle-piece input-latin-letters glowing-star palm-tree spiral-shell "
-      "video-game musical-notes muted-speaker desert-island fork-and-knife-with-plate").split()
+      "video-game musical-notes muted-speaker desert-island fork-and-knife-with-plate "
+      "racing-car chequered-flag magnifying-glass-tilted-left basket").split()
 
 src = (ROOT / "js/data.js").read_text(encoding="utf-8")
 rows = [l.strip().strip("`,;").split("|") for l in src.splitlines()
