@@ -287,6 +287,34 @@ z|zebra|zebra|しまうま|ngựa vằn`.split('\n').map(l => { const [l1,en,pic
 const HATS = [['ribbon',30],['billed-cap',50],['sunflower',70],['womans-hat',90],['top-hat',120],
   ['rescue-workers-helmet',150],['graduation-cap',200],['glowing-star',260],['crown',350]];
 
+// Màu rồng: id | giá xu | [thân, đậm, sáng, bụng]
+const SKINS = [
+  ['', 0, ['#ff7a5c','#d44a35','#ffa58c','#ffe9c7']],
+  ['sky', 60, ['#4bb3ff','#1e6ec7','#9ad6ff','#e4f5ff']],
+  ['leaf', 80, ['#5fd068','#258a38','#a4ec9e','#e9fce4']],
+  ['berry', 110, ['#a86bf5','#6731b8','#d2b0ff','#f4eaff']],
+  ['pink', 150, ['#ff7cb5','#c73a7a','#ffb8d8','#fff0f7']],
+  ['gold', 200, ['#ffbe2e','#cc7a00','#ffe082','#fff7d6']]
+];
+
+// 24 nhãn dán (tên hình có sẵn trong img/)
+const STICKERS = [
+  'rainbow','sun','crescent-moon','snowflake','hibiscus','lion',
+  'panda','dolphin','penguin','spouting-whale','koala','tiger-face',
+  'rocket','castle','robot','balloon','shortcake','pizza',
+  'strawberry','pineapple','astronaut','ninja','princess','glowing-star'
+];
+
+// 6 loại nhiệm vụ mỗi ngày: id | mục tiêu | hình
+const QUESTS = [
+  ['ans', 20, 'sparkles'],
+  ['stage', 2, 'world-map'],
+  ['mini', 2, 'video-game'],
+  ['run', 5, 'fire'],
+  ['star3', 1, 'star'],
+  ['chest', 2, 'wrapped-gift']
+];
+
 // Món rồng con xin ăn (audio/f_<từ>.mp3): từ -> mạo từ
 const WANT = {apple:'an',banana:'a',orange:'an',grapes:'some',peach:'a',lemon:'a',melon:'some',cherry:'a',strawberry:'a',pineapple:'some',
   egg:'an',milk:'some',rice:'some',bread:'some',cake:'some',pizza:'some',candy:'some',cheese:'some',cookie:'a',sandwich:'a',
@@ -334,6 +362,18 @@ const T = {
   deco:['「わたしの しま」の かざりが ふえたよ！','Có đồ mới để trang trí "Đảo của con"!'], need5:['ことばを 5つ おぼえると あそべるよ','Học 5 từ là chơi được'], need10:['ことばを 10こ おぼえると あそべるよ','Học 10 từ là chơi được'],
   echo:['おぼえて タッチ','Nhớ theo rồng'], echoD:['きこえた じゅんばんに えを タッチ','Nghe chuỗi từ rồi chạm đúng thứ tự'], echoQ:['きこえた じゅんばんに タッチしよう','Chạm hình theo thứ tự con nghe thấy'],
   tower:['ドラゴン タワー','Tháp rồng'], towerD:['20かいを めざして クイズに ちょうせん','Leo 20 tầng với câu đố tổng hợp'], floor:['かい','Tầng'], heal:['ハートが 1つ かいふく！','Hồi 1 tim!'], towerAt:['ここまで のぼったよ','Đã leo tới'],
+  whack:['モンスター たたき','Đập quái vật'], whackD:['きこえた えを もつ モンスターを タッチ','Nghe rồi chạm quái vật cầm đúng hình'],
+  chest:['たからばこを あけよう！','Chạm mở rương báu!'], stkNew:['あたらしい シール！','Nhãn dán mới!'],
+  stickers:['シール ちょう','Bộ nhãn dán'], stickersD:['たからばこから あつめよう','Mở rương báu để sưu tầm'],
+  pet:['ドラゴンを タッチ','Chạm rồng con'], petHint:['ドラゴンを タッチしてね！','Chạm vào rồng con nhé!'], petHi:['いっしょに あそぼう！','Cùng chơi nào!'],
+  colors2:['ドラゴンの いろ','Màu rồng con'], use:['かえる','Đổi màu'], using:['つかってる','Đang dùng'],
+  sk_:['もとの いろ','Màu gốc'], sk_sky:['そら','Xanh trời'], sk_leaf:['みどり','Xanh lá'], sk_berry:['むらさき','Tím nho'], sk_pink:['ピンク','Hồng đào'], sk_gold:['ゴールド','Vàng óng'],
+  qTitle:['きょうの ミッション','Nhiệm vụ hôm nay'], qBonus:['3つ クリアで +30','Đủ 3 thưởng +30'], qAllDone:['ぜんぶ クリア！','Xong cả 3!'],
+  qDone:['ミッション クリア！ 「あそぶ」で もらおう','Xong nhiệm vụ! Vào "Chơi" để nhận thưởng'],
+  q_ans:['20かい せいかい しよう','Trả lời đúng 20 lần'], q_stage:['しまの ステージを 2つ クリア','Qua 2 màn trên đảo'],
+  q_mini:['「あそぶ」で 2かい あそぼう','Chơi 2 trò trong mục Chơi'], q_run:['5かい れんぞく せいかい','Đạt chuỗi đúng 5'],
+  q_star3:['ほし 3つを 1かい とろう','Được 3 sao một lần'], q_chest:['たからばこを 2かい あけよう','Mở 2 rương báu'],
+  bonusSt:['ボーナス ステージ','Màn thưởng'],
   music:['おんがく','Nhạc nền'], bonus:['れんぞく ボーナス','Thưởng chuỗi đúng'],
   combo:['れんぞく','liên tiếp'], yes:['せいかい！','Đúng rồi!'], no:['おしい！','Suýt đúng!'], lv:['レベル','Cấp']
 };

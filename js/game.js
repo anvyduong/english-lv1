@@ -8,14 +8,22 @@ const ALL = Object.values(WORDS);
 
 /* ---------- lưu tiến độ ---------- */
 const KEY = 'kotoba-island-v1';
+const today = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
 const num = (v, max = 1e7) => Number.isFinite(+v) ? Math.min(max, Math.max(0, Math.floor(+v))) : 0;
 function clean(o) {               // chỉ nhận dữ liệu hợp lệ (mã lưu có thể bị dán sai)
   o = o && typeof o === 'object' ? o : {};
-  const s = { v:1, lang:o.lang === 'vi' ? 'vi' : 'ja', xp:num(o.xp), coins:num(o.coins), streak:num(o.streak), day:num(o.day), abc:num(o.abc, 3), open:!!o.open, music:o.music !== false, best:num(o.best), tower:num(o.tower, 20), deco:[], stars:{}, w:{}, hats:[], hat:'' };
+  const d0 = today();
+  const s = { v:1, lang:o.lang === 'vi' ? 'vi' : 'ja', xp:num(o.xp), coins:num(o.coins), streak:num(o.streak), day:num(o.day), abc:num(o.abc, 3), open:!!o.open, music:o.music !== false, best:num(o.best), tower:num(o.tower, 20), whack:num(o.whack), deco:[], stars:{}, w:{}, hats:[], hat:'', skins:[], skin:'', stk:[], q:null };
   for (const t of THEMES) s.stars[t.id] = [0,1,2,3,4,5,6,7].map(i => num(o.stars?.[t.id]?.[i], 3));
   for (const id in WORDS) { const x = o.w?.[id]; if (x) s.w[id] = { b:num(x.b, 5), t:num(x.t) }; }
   for (const [h] of HATS) if (Array.isArray(o.hats) && o.hats.includes(h)) s.hats.push(h);
   if (s.hats.includes(o.hat)) s.hat = o.hat;
+  for (const [sk, p] of SKINS) if (p > 0 && Array.isArray(o.skins) && o.skins.includes(sk)) s.skins.push(sk);
+  if (o.skin && s.skins.includes(o.skin)) s.skin = o.skin;
+  if (Array.isArray(o.stk)) for (const x of o.stk) if (STICKERS.includes(x) && !s.stk.includes(x)) s.stk.push(x);
+  s.q = num(o.q?.d) === d0
+    ? { d:d0, n:[0,1,2].map(i => num(o.q?.n?.[i], 999)), g:[0,1,2].map(i => !!o.q?.g?.[i]) }
+    : { d:d0, n:[0,0,0], g:[false,false,false] };
   if (Array.isArray(o.deco)) for (const d of o.deco.slice(0, 40)) if (d && (Object.hasOwn(WORDS, d.id) || /^m\d+$/.test(d.id) && +d.id.slice(1) < THEMES.length)) s.deco.push({ id:d.id, x:num(d.x, 97), y:num(d.y, 97) });
   return s;
 }
@@ -28,14 +36,37 @@ const t = k => (Array.isArray(k) ? k : T[k])[S.lang === 'vi' ? 1 : 0];
 const nameOf = th => S.lang === 'vi' ? th.vi : th.ja;
 const mean = w => S.lang === 'vi' ? w.vi : w.ja;
 const bi = w => S.lang === 'vi' ? `<span lang="vi">${w.vi}</span><span lang="ja">${w.ja}</span>` : `<span lang="ja">${w.ja}</span><span lang="vi">${w.vi}</span>`;
-const today = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+
+/* ---------- nhiệm vụ mỗi ngày ---------- */
+function dayQuests(d = today()) {
+  const a = QUESTS.map((_, i) => i);
+  let x = (d * 1103515245 + 12345) >>> 0;
+  for (let i = a.length - 1; i > 0; i--) { x = (x * 1664525 + 1013904223) >>> 0; const j = x % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a.slice(0, 3).map(i => QUESTS[i]);
+}
+function syncQ() {
+  const d = today();
+  if (!S.q || S.q.d !== d) S.q = { d, n:[0,0,0], g:[false,false,false] };
+}
+function qAdd(type, val = 1, setMax = false) {
+  syncQ();
+  const qs = dayQuests();
+  let changed = false, doneNow = false;
+  qs.forEach(([id, goal], idx) => {
+    if (id !== type || S.q.g[idx]) return;
+    const prev = S.q.n[idx], next = Math.min(goal, setMax ? Math.max(prev, val) : prev + val);
+    if (next !== prev) { S.q.n[idx] = next; changed = true; if (prev < goal && next >= goal) doneNow = true; }
+  });
+  if (changed) save();
+  if (doneNow) toast(t('qDone'));
+}
 
 /* ---------- cấp độ ---------- */
 const need = l => 60 + l * 25;                       // xp để qua cấp l
 function level(xp = S.xp) { let l = 1; while (xp >= need(l)) { xp -= need(l); l++; } return { l, xp, need: need(l) }; }
 const GROW = [1, 2, 6, 11, 16];
 const stageOf = l => GROW.filter(g => l >= g).length - 1;
-const me = () => dragon(stageOf(level().l), S.hat);
+const me = () => dragon(stageOf(level().l), S.hat, S.skin);
 
 /* ---------- âm thanh ---------- */
 const voice = new Audio();
@@ -61,7 +92,7 @@ let vtok = 0, vend = null;
 function sfx(k) {
   try {
     ctx();
-    const seq = { ok:[[660,0],[880,.09]], no:[[240,0],[190,.12]], tap:[[520,0]], pop:[[900,0],[300,.04]], win:[[523,0],[659,.12],[784,.24],[1047,.36]], lv:[[523,0],[784,.1],[1047,.2],[1319,.3],[1568,.4]], coin:[[988,0],[1319,.07]] }[k];
+    const seq = { ok:[[660,0],[880,.09]], no:[[240,0],[190,.12]], tap:[[520,0]], pop:[[900,0],[300,.04]], win:[[523,0],[659,.12],[784,.24],[1047,.36]], lv:[[523,0],[784,.1],[1047,.2],[1319,.3],[1568,.4]], coin:[[988,0],[1319,.07]], chest:[[587,0],[740,.08],[880,.16],[1175,.25]], boing:[[330,0],[523,.06],[784,.13]], spin:[[523,0],[659,.05],[784,.1],[988,.15],[1047,.2]], fire:[[220,0],[330,.05],[280,.1],[180,.16]], heart:[[659,0],[880,.08],[1047,.16]] }[k];
     for (const [f, d] of seq) {
       const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + d;
       o.type = k === 'no' ? 'sine' : 'triangle'; o.frequency.value = f;
@@ -183,7 +214,7 @@ function shell(th, inner, quit) {
 }
 const prog = p => { $('.prog i').style.width = p * 100 + '%'; $('.rider').style.left = p * 100 + '%'; };
 const combo = n => {
-  if (n) { const r = $('.rider'); r.classList.remove('hop'); void r.offsetWidth; r.classList.add('hop'); }
+  if (n) { const r = $('.rider'); r.classList.remove('hop'); void r.offsetWidth; r.classList.add('hop'); qAdd('run', n, true); }
   $('.play')?.classList.toggle('fever', n >= 5);
   $('.combo').innerHTML = n > 1 ? `${n}<br>${t('combo')}` : ''; };
 
@@ -226,7 +257,7 @@ function quiz(qs, o) {
     const put = h => box.insertAdjacentHTML('beforeend', h);
     const right = async () => {
       const target = $('.tile.good', box) || $('.slots', box) || $('.line', box);
-      sfx('ok'); done++; run = firstTry ? run + 1 : 0; combo(run); topRun = Math.max(topRun, run); burst(target); if (CHEERS[run]) shoutAt(target, CHEERS[run]); mark(w, firstTry); prog((o.from || 0) + (1 - (o.from || 0)) * done / total);
+      sfx('ok'); done++; run = firstTry ? run + 1 : 0; combo(run); topRun = Math.max(topRun, run); burst(target); if (CHEERS[run]) shoutAt(target, CHEERS[run]); mark(w, firstTry); qAdd('ans', 1); prog((o.from || 0) + (1 - (o.from || 0)) * done / total);
       const k = tok;
       if (q.type === 'O') { await new Promise(r => later(r, 250)); if (k !== tok) return; await sayS(w); }
       else if (q.type !== 'L' && q.type !== 'A') { await new Promise(r => later(r, 250)); if (k !== tok) return; await sayW(w); }
@@ -324,7 +355,7 @@ function balloons(th, tier, back, fin) {
     b.addEventListener('animationend', e => { if (e.target === b) b.remove(); });
     const hit = () => {
       if (busy || b.classList.contains('gone')) return;
-      if (x === w) { busy = true; b.classList.add('gone'); burst(b); sfx('pop'); setTimeout(() => sfx('ok'), 90); mark(w, first); run = first ? run + 1 : 0; topRun = Math.max(topRun, run); if (CHEERS[run]) shoutAt(b, CHEERS[run]); combo(run); later(() => b.remove(), 260);
+      if (x === w) { busy = true; b.classList.add('gone'); burst(b); sfx('pop'); setTimeout(() => sfx('ok'), 90); mark(w, first); qAdd('ans', 1); run = first ? run + 1 : 0; topRun = Math.max(topRun, run); if (CHEERS[run]) shoutAt(b, CHEERS[run]); combo(run); later(() => b.remove(), 260);
         n++; prog(n / order.length); later(() => n < order.length ? target() : fin(miss), 700); }
       else { sfx('no'); run = 0; combo(0); if (first) { miss++; mark(w, false); } first = false; b.classList.remove('wob'); void b.offsetWidth; b.classList.add('wob'); later(() => sayW(w), 350); }
     };
@@ -346,7 +377,7 @@ function pairs(th, tier, back, fin) {
     const c = cards[i]; sfx('tap'); e.classList.add('open'); e.innerHTML = c.p ? pic(c.w) : `<span class="en">${c.w.en}</span>`; sayW(c.w); open.push(i);
     if (open.length < 2) return;
     const [a, b] = open; open = []; tries++;
-    if (cards[a].w === cards[b].w) { done++; run++; topRun = Math.max(topRun, run); burst(e); combo(run); prog(done / ws.length); mark(c.w, true); later(() => sfx('ok'), 200); els[a].classList.add('done'); els[b].classList.add('done'); if (done === ws.length) later(() => fin(miss), 1100); }
+    if (cards[a].w === cards[b].w) { done++; run++; topRun = Math.max(topRun, run); burst(e); combo(run); prog(done / ws.length); mark(c.w, true); qAdd('ans', 1); later(() => sfx('ok'), 200); els[a].classList.add('done'); els[b].classList.add('done'); if (done === ws.length) later(() => fin(miss), 1100); }
     else { run = 0; combo(0); if (seen.has(a) && seen.has(b)) miss++; busy = true; later(() => { for (const j of [a, b]) { els[j].classList.remove('open'); els[j].innerHTML = img('sparkles', 'q'); } busy = false; }, 1100); }
     seen.add(a); seen.add(b);
   }));
@@ -388,19 +419,50 @@ function finish({ i, k, miss, good, special, dbl, note:extra }) {
   if (i >= 0 && good) { const st = S.stars[THEMES[i].id]; newFriend = k === 5 && !st[5]; st[k] = Math.max(st[k], stars); }
   if (i === -1 && good) S.abc = Math.max(S.abc, stars);
   S.xp += xp; S.coins += coins; save();
+  if (i <= -2) qAdd('mini', 1);
+  if (good && i >= 0) qAdd('stage', 1);
+  if (good && stars === 3) qAdd('star3', 1);
   const L = level(), up = L.l > L0, evo = stageOf(L.l) > stageOf(L0), rest = Date.now() - playStart > 20 * 6e4; if (rest) playStart = Date.now();
   const hero = newFriend ? monster(i) : (evo || up || !good) ? me() : '';
   const nextPlay = k < 5 || k === 6, canNext = i >= 0 && good && (nextPlay || (k === 5 && i < THEMES.length - 1));
+  const canBonus = i >= 0 && good && k === 5 && !S.stars[THEMES[i].id][6];
   show(`<div class="screen res"><main class="fill">${hero}<h2>${good ? t('clear') : t('lose')}</h2>${newFriend ? `<p class="note">${(S.lang === 'vi' ? THEMES[i].mvi + ' ' : THEMES[i].mja) + t('bossWin')}</p>` : ''}
     ${good ? `<div class="big" role="img" aria-label="${stars}/3">${[1,2,3].map(n => img('star', n > stars ? 'o' : '')).join('')}</div>` : `<p>${t('loseSub')}</p>`}
-    <div class="gain"><span>${img('sparkles')}+${xp}</span><span>${img('coin')}+${coins}</span></div>
+    <div class="gain"><span>${img('sparkles')}+${xp}</span><span id="gcoins">${img('coin')}+${coins}</span></div>
+    ${good ? `<button class="chest" id="chest" type="button">${img('wrapped-gift')}<span>${t('chest')}</span></button>` : ''}
     <div class="bar"><i style="width:${L.xp / L.need * 100}%"></i></div>${up ? `<p class="note">${evo ? t('evo') : t('lvup')} ${t('lv')} ${L.l}</p>` : ''}${extra ? `<p class="note">${extra}</p>` : ''}${bonus ? `<p>${t('bonus')} +${bonus}</p>` : ''}${i >= 0 && good && (k < 2 || newFriend) ? `<p>${t('deco')}</p>` : ''}${rest ? `<p class="note">${t('rest')}</p>` : ''}
-    <div class="row">${canNext ? `<button class="btn" id="nx">${t(nextPlay ? 'nextSt' : 'nextIsl')}</button>` : ''}<button class="btn ${canNext ? 'alt' : ''}" id="ag">${t('again')}</button><button class="btn alt" id="mp">${t('toMap')}</button></div></main></div>`);
+    <div class="row">${canNext ? `<button class="btn" id="nx">${t(nextPlay ? 'nextSt' : 'nextIsl')}</button>` : ''}${canBonus ? `<button class="btn alt" id="bn">${t('bonusSt')}</button>` : ''}<button class="btn ${canNext ? 'alt' : ''}" id="ag">${t('again')}</button><button class="btn alt" id="mp">${t('toMap')}</button></div></main></div>`);
+  let chestOpened = false;
+  const claimUnopened = () => {
+    if (!good || chestOpened) return;
+    chestOpened = true;
+    const ex = 5 + rnd(21); S.coins += ex; coins += ex; save();
+  };
+  on($('#chest'), () => {
+    if (chestOpened) return;
+    chestOpened = true;
+    const ch = $('#chest'), missing = STICKERS.filter(x => !S.stk.includes(x));
+    ch.classList.add('open'); ch.disabled = true;
+    if (missing.length && Math.random() < .25) {
+      const st = missing[rnd(missing.length)];
+      S.stk.push(st); save(); qAdd('chest', 1);
+      sfx('chest'); burst(ch, 16);
+      ch.innerHTML = `${img(st)}<span><b>${t('stkNew')}</b></span>`;
+    } else {
+      const ex = 5 + rnd(21); S.coins += ex; coins += ex; save(); qAdd('chest', 1);
+      $('#gcoins').innerHTML = `${img('coin')}+${coins}`;
+      sfx('coin'); burst(ch, 14);
+      ch.innerHTML = `${img('coin')}<span><b>+${ex}</b></span>`;
+    }
+  });
   if (good) {
     sfx(up ? 'lv' : 'win'); const p = rnd(PRAISE.length); later(() => say('p_' + p, PRAISE[p]), 900);
     $('.fill').insertAdjacentHTML('beforeend', Array.from({ length:26 }, (_, n) => `<i class="conf" style="left:${2 + rnd(92)}%;background:${['#ffc93d','#ff5d4d','#5fe0d0','#fff','#a88bff'][n % 5]};animation-delay:${rnd(9) / 10}s"></i>`).join(''));
   }
-  on($('#nx'), () => { sfx('tap'); nextPlay ? play(i, k + 1) : map(); }); on($('#ag'), again); on($('#mp'), map);
+  on($('#nx'), () => { claimUnopened(); sfx('tap'); nextPlay ? play(i, k + 1) : map(); });
+  on($('#bn'), () => { claimUnopened(); sfx('tap'); play(i, 6); });
+  on($('#ag'), () => { claimUnopened(); again(); });
+  on($('#mp'), () => { claimUnopened(); map(); });
 }
 
 /* ---------- ABC ---------- */
@@ -417,11 +479,26 @@ function abc() {
 /* ---------- ôn tập ---------- */
 const fl = n => S.lang === 'vi' ? `${t('floor')} ${n}` : `${n}${t('floor')}`;
 function review() {
+  syncQ();
   const ids = Object.keys(S.w), ok = ids.length >= 5, ok10 = ids.length >= 10;
+  const qs = dayQuests(), allGot = S.q.g.every(Boolean);
+  const qHtml = `<section class="quests"><div class="qhead"><h2>${t('qTitle')}</h2><span class="qbon ${allGot ? 'done' : ''}">${img('coin')}${allGot ? t('qAllDone') : t('qBonus')}</span></div>
+    <div class="qlist">${qs.map(([id, goal, ic], idx) => {
+      const n = Math.min(goal, S.q.n[idx]), got = S.q.g[idx], ready = !got && n >= goal;
+      return `<button class="qcard ${ready ? 'ready' : ''} ${got ? 'got' : ''}" data-qi="${idx}" ${ready ? '' : 'disabled'}>${img(ic)}<span class="qbody"><b>${t('q_' + id)}</b><span class="bar"><i style="width:${n / goal * 100}%"></i></span><small>${n} / ${goal}</small></span><span class="qact">${got ? img('star') : ready ? `<span class="qget">${img('coin')}+20</span>` : `<span class="price">${img('coin')}20</span>`}</span></button>`;
+    }).join('')}</div></section>`;
+  const games = [['fly','rocket',ok,t('need5'),S.best ? `${t('best2')} ${S.best} ${t('pts')}` : ''],['whack','',ok,t('need5'),S.whack ? `${t('best2')} ${S.whack} ${t('pts')}` : ''],['feed','fork-and-knife-with-plate',level().l > 1,t('egg'),''],['echo','ear',ok,t('need5'),''],['tower','tokyo-tower',ok10,t('need10'),S.tower ? `${t('best2')} ${fl(S.tower)}` : ''],['isle','desert-island',ids.length > 0,t('need5'),'']];
   frame('review', 'page', `<div class="wrap"><div class="home today">${me()}<div class="stat"><h2>${t('daily')}</h2><span>${ok ? t('dailyD') : t('dailyNo')}</span><span>${S.day === today() ? t('dailyDone') : t('dailyBonus')}</span>
-    <span><b>${alive()}</b> ${t('streak')}</span>${ok ? `<button class="btn" id="go">${t('start')}</button>` : ''}</div></div>
-    <div class="stages hub">${[['fly','rocket',ok,t('need5'),S.best ? `${t('best2')} ${S.best} ${t('pts')}` : ''],['feed','fork-and-knife-with-plate',level().l > 1,t('egg'),''],['echo','ear',ok,t('need5'),''],['tower','tokyo-tower',ok10,t('need10'),S.tower ? `${t('best2')} ${fl(S.tower)}` : ''],['isle','desert-island',ids.length > 0,t('need5'),'']].map(([k, ic, op, why, more]) => `<button class="stage ${op ? '' : 'locked'}" id="g-${k}">${img(op ? ic : 'locked')}<span><b>${t(k)}</b><small>${op ? t(k + 'D') : why}</small>${more ? `<small><b>${more}</b></small>` : ''}</span></button>`).join('')}</div></div>`, review);
-  [['fly', fly], ['feed', feed], ['echo', echo], ['tower', tower], ['isle', myIsle]].forEach(([k, f]) => on($('#g-' + k), () => { if ($('#g-' + k).classList.contains('locked')) return sfx('no'); sfx('tap'); f(); }));
+    <span><b>${alive()}</b> ${t('streak')}</span>${ok ? `<button class="btn" id="go">${t('start')}</button>` : ''}</div></div>${qHtml}
+    <div class="stages hub">${games.map(([k, ic, op, why, more]) => `<button class="stage ${op ? '' : 'locked'}" id="g-${k}">${op ? (ic ? img(ic) : monster(1)) : img('locked')}<span><b>${t(k)}</b><small>${op ? t(k + 'D') : why}</small>${more ? `<small><b>${more}</b></small>` : ''}</span></button>`).join('')}</div></div>`, review);
+  [['fly', fly], ['whack', whack], ['feed', feed], ['echo', echo], ['tower', tower], ['isle', myIsle]].forEach(([k, f]) => on($('#g-' + k), () => { if ($('#g-' + k).classList.contains('locked')) return sfx('no'); sfx('tap'); f(); }));
+  $$('.qcard.ready').forEach(b => on(b, () => {
+    const idx = +b.dataset.qi; if (S.q.g[idx]) return;
+    S.q.g[idx] = true; const all = S.q.g.every(Boolean), add = all ? 50 : 20;
+    S.coins += add; save(); sfx(all ? 'lv' : 'coin');
+    toast(all ? `${t('qAllDone')} +${add}` : '+20');
+    review(); burst($(`.qcard[data-qi="${idx}"]`), all ? 16 : 10);
+  }));
   on($('#go'), daily);
 }
 function daily() {
@@ -474,7 +551,7 @@ function fly() {
     const k = tok; anim = box.animate([{ transform:`translateX(${sky.clientWidth}px)` }, { transform:`translateX(${me1.offsetLeft + me1.offsetWidth * .55}px)` }], { duration:Math.max(3000, 5600 - n * 140), fill:'forwards' });
     anim.finished.then(() => {
       if (k !== tok) return; const b = $$('.bub', box)[lane], ok = opts[lane] === w; n++; mark(w, ok);
-      if (ok) { run++; topRun = Math.max(topRun, run); score += 10 + Math.min(run, 10) * 2; sfx('ok'); burst(b); b.classList.add('eat'); if (CHEERS[run]) shoutAt(me1, CHEERS[run]); }
+      if (ok) { run++; topRun = Math.max(topRun, run); score += 10 + Math.min(run, 10) * 2; qAdd('ans', 1); sfx('ok'); burst(b); b.classList.add('eat'); if (CHEERS[run]) shoutAt(me1, CHEERS[run]); }
       else { run = 0; miss++; hearts--; hs(); sfx('no'); me1.classList.remove('shake'); void me1.offsetWidth; me1.classList.add('shake'); $$('.bub', box)[opts.indexOf(w)].classList.add('right'); sayW(w); }
       combo(run); prog(n / N);
       later(() => { box.remove(); if (hearts && n < N) return wave(); const rec = score > S.best; if (rec) S.best = score;
@@ -500,7 +577,7 @@ function feed() {
     $$('.tile').forEach((b, i) => on(b, async () => {
       if (lock || b.classList.contains('bad')) return; const x = opts[i], k = tok, d = $('.eater .dragon');
       if (x === w) {
-        lock = true; n++; run = first ? run + 1 : 0; topRun = Math.max(topRun, run); combo(run); if (S.w[w.id]) mark(w, first); prog(n / ask.length);
+        lock = true; n++; run = first ? run + 1 : 0; topRun = Math.max(topRun, run); combo(run); if (S.w[w.id]) mark(w, first); qAdd('ans', 1); prog(n / ask.length);
         const [a, c] = mid(b), [u, v] = mid(d); b.style.visibility = 'hidden';
         if (!calm) await fx('bite', a, c, pic(w), [{ transform:'translate(-50%,-50%)' }, { transform:`translate(calc(-50% + ${u - a}px),calc(-50% + ${v - c}px)) scale(.3)` }], 450);
         if (k !== tok) return; sfx('ok'); burst(d, 9); d.classList.add('munch'); await say(n < ask.length ? 'd_yum' : 'd_full', n < ask.length ? 'Yummy! Thank you!' : "I'm full! Thank you!");
@@ -539,7 +616,7 @@ function echo() {
       if (speaking || b.classList.contains('good')) return;
       const w = opts[i];
       if (w === seq[at]) {
-        sfx('ok'); b.classList.add('good'); burst(b, 8);
+        sfx('ok'); b.classList.add('good'); burst(b, 8); qAdd('ans', 1);
         if (!marked.has(w.id)) { marked.add(w.id); mark(w, true); }
         at++; drawDots();
         if (at === seq.length) {
@@ -596,6 +673,98 @@ function tower() {
   } });
 }
 
+/* ---------- Đập quái vật ---------- */
+function whack() {
+  missed = new Set(); topRun = 0;
+  const th = { c:'#8fd878', d:'#2c7a3b' }, all = known();
+  const dur = (window.__whack > 0 ? window.__whack : 60) * 1000;
+  let bag = [], prev = null;
+  const pickWord = () => {
+    if (!bag.length) bag = shuf(shuf(all).sort((a, b) => S.w[a.id].b - S.w[b.id].b).slice(0, Math.min(all.length, 12)));
+    if (bag[0] === prev && bag.length > 1) { const j = bag.findIndex(x => x !== prev); if (j > 0) [bag[0], bag[j]] = [bag[j], bag[0]]; }
+    let x = bag.shift();
+    if (x === prev && all.length > 1) x = shuf(all.filter(a => a !== prev))[0];
+    prev = x; return x;
+  };
+  preload(all.slice(0, 24));
+  shell(th, `<main class="fill whack"><div class="whack-top"><div class="sndrow">${spk('s')}<span class="en word"></span></div><div class="wmeta"><span class="wscore"><b>0</b> ${t('pts')}</span><span class="wtime"></span></div></div><div class="holes">${Array.from({ length:9 }, (_, i) => `<div class="hole" data-h="${i}"><div class="pit"></div></div>`).join('')}</div></main>`, review);
+  tune('fly');
+  const holes = $$('.hole'), k0 = tok;
+  let w, wordMarked = false, score = 0, run = 0, miss = 0, hits = 0, played = 0, lastTs = performance.now(), peekLeft = 0, lastHoles = [], busy = false, ended = false;
+  const setTime = () => { const left = Math.max(0, Math.ceil((dur - played) / 1000)); $('.wtime').textContent = `${left}s`; prog(Math.max(0, 1 - played / dur)); };
+  setTime();
+  on($('#spk'), () => w && sayW(w));
+  const clearHoles = () => { holes.forEach(h => { const m = $('.mole', h); if (m) { m.classList.remove('up'); later(() => m.remove(), 220); } }); };
+  const popUp = () => {
+    if (ended || k0 !== tok) return;
+    busy = false;
+    const pool = all.filter(x => x !== w);
+    const distPool = pool.length >= 2 ? pool : THEMES.find(x => x.id === w.th).words.filter(x => x !== w);
+    const opts = shuf([w, ...shuf(distPool).slice(0, 2)]);
+    const avail = [0,1,2,3,4,5,6,7,8].filter(i => !lastHoles.includes(i));
+    const chosen = shuf(avail).slice(0, 3);
+    lastHoles = chosen;
+    const mons = shuf(THEMES.map((_, i) => i)).slice(0, 3);
+    holes.forEach(h => $('.mole', h)?.remove());
+    chosen.forEach((hi, idx) => {
+      const x = opts[idx], b = document.createElement('button');
+      b.className = 'mole'; b.type = 'button'; b.w = x; b.setAttribute('aria-label', String(idx + 1));
+      b.innerHTML = `${monster(mons[idx])}<span class="sign2">${pic(x)}</span>`;
+      on(b, () => {
+        if (ended || busy || !b.classList.contains('up')) return;
+        if (x === w) {
+          busy = true; hits++;
+          if (!wordMarked) { mark(w, true); wordMarked = true; }
+          run++; topRun = Math.max(topRun, run); combo(run); qAdd('ans', 1);
+          const pts = (10 + Math.min(run, 10) * 2) * (run >= 5 ? 2 : 1);
+          score += pts; $('.wscore b').textContent = score;
+          sfx('pop'); later(() => sfx('ok'), 70); burst(b, run >= 5 ? 14 : 10);
+          b.classList.add('bonk');
+          if (CHEERS[run]) shoutAt(b, CHEERS[run]); else if (run >= 5) shoutAt(b, `+${pts}`);
+          later(() => { clearHoles(); later(nextWord, 240); }, 200);
+        } else {
+          if (!wordMarked) { mark(w, false); wordMarked = true; miss++; }
+          run = 0; combo(0); sfx('no');
+          b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+          peekLeft = Math.max(peekLeft, 1500);
+          later(() => sayW(w), 250);
+        }
+      });
+      holes[hi].append(b);
+      requestAnimationFrame(() => { if (k0 === tok && !ended && b.isConnected) b.classList.add('up'); });
+    });
+    peekLeft = Math.round(4000 - 1500 * Math.min(1, played / dur));
+  };
+  const nextWord = () => {
+    if (ended || k0 !== tok) return;
+    w = pickWord(); wordMarked = false;
+    $('.whack-top .word').textContent = w.en;
+    sayW(w); popUp();
+  };
+  const vis = () => { lastTs = performance.now(); };
+  document.addEventListener('visibilitychange', vis);
+  const iv = setInterval(() => {
+    if (ended || k0 !== tok) return;
+    const now = performance.now();
+    if (document.hidden) { lastTs = now; return; }
+    const dt = Math.min(1000, Math.max(0, now - lastTs));
+    lastTs = now; played += dt; setTime();
+    if (played >= dur) {
+      ended = true; clearInterval(iv);
+      const rec = score > S.whack; if (rec) S.whack = score;
+      const m = hits === 0 ? Math.max(miss, 3) : miss;
+      finish({ i:-7, k:0, miss:m, good:true, special:whack, note:`${score} ${t('pts')}${rec ? ' ・ ' + t('rec') : ''}` });
+      return;
+    }
+    if (!busy && peekLeft > 0) {
+      peekLeft -= dt;
+      if (peekLeft <= 0) { busy = true; clearHoles(); later(() => { popUp(); sayW(w); }, 320); }
+    }
+  }, 50);
+  offs.push(() => { clearInterval(iv); document.removeEventListener('visibilitychange', vis); });
+  later(nextWord, 300);
+}
+
 /* ---------- Đảo của con ---------- */
 const MAXDECO = 40;
 function myIsle() {
@@ -633,14 +802,57 @@ function book() {
 }
 function friends() {
   const got = THEMES.map(x => S.stars[x.id][5] > 0);
-  frame('friends', 'page', `<div class="wrap"><div class="head"><h2>${t('friends')} ${got.filter(Boolean).length} / ${THEMES.length}</h2><span>${t('friendsD')}</span></div><div class="grid">${THEMES.map((x, i) => `<div class="ent ${got[i] ? '' : 'locked'}">${monster(i)}<b>${got[i] ? (S.lang === 'vi' ? x.mvi : x.mja) : '？？？'}</b><span>${nameOf(x)}</span></div>`).join('')}</div></div>`, friends);
+  frame('friends', 'page', `<div class="wrap"><div class="head"><h2>${t('friends')} ${got.filter(Boolean).length} / ${THEMES.length}</h2><span>${t('friendsD')}</span></div><div class="grid">${THEMES.map((x, i) => `<div class="ent ${got[i] ? '' : 'locked'}">${monster(i)}<b>${got[i] ? (S.lang === 'vi' ? x.mvi : x.mja) : '？？？'}</b><span>${nameOf(x)}</span></div>`).join('')}</div>
+    <div class="head stk-head"><h2>${t('stickers')} ${S.stk.length} / ${STICKERS.length}</h2><span>${t('stickersD')}</span></div>
+    <div class="grid stk-grid">${STICKERS.map(s => `<div class="ent stk ${S.stk.includes(s) ? '' : 'locked'}">${img(s)}</div>`).join('')}</div></div>`, friends);
 }
 function room() {
   const L = level(), nx = GROW.find(g => g > L.l), ws = Object.values(S.w);
-  frame('room', 'page', `<div class="wrap"><div class="home">${me()}<div class="stat"><span><b>${t('lv')} ${L.l}</b></span><span>${nx ? `${t('grow')} ${nx}` : t('grown')}</span><span>${t('known')} <b>${ws.length}</b></span><span>${t('best')} <b>${ws.filter(x => x.b >= 4).length}</b></span></div></div>
-    <div class="head"><h2>${t('shop')}</h2></div><div class="grid">${HATS.map(([h, p]) => `<button class="ent ${S.hat === h ? 'on' : ''}">${img(h)}${S.hats.includes(h) ? `<b>${t(S.hat === h ? 'off' : 'wear')}</b>` : `<span class="price">${img('coin')}${p}</span>`}</button>`).join('')}</div></div>`, room);
-  $$('.ent').forEach((b, i) => on(b, () => { const [h, p] = HATS[i];
+  frame('room', 'page', `<div class="wrap"><div class="home"><button class="pet" id="pet" type="button" aria-label="${t('pet')}">${me()}<small>${t('petHint')}</small></button><div class="stat"><span><b>${t('lv')} ${L.l}</b></span><span>${nx ? `${t('grow')} ${nx}` : t('grown')}</span><span>${t('known')} <b>${ws.length}</b></span><span>${t('best')} <b>${ws.filter(x => x.b >= 4).length}</b></span></div></div>
+    <div class="head"><h2>${t('shop')}</h2></div><div class="grid hats">${HATS.map(([h, p]) => `<button class="ent ${S.hat === h ? 'on' : ''}">${img(h)}${S.hats.includes(h) ? `<b>${t(S.hat === h ? 'off' : 'wear')}</b>` : `<span class="price">${img('coin')}${p}</span>`}</button>`).join('')}</div>
+    <div class="head stk-head"><h2>${t('colors2')}</h2></div><div class="grid skins">${SKINS.map(([sk, p]) => {
+      const own = p === 0 || S.skins.includes(sk), onSk = S.skin === sk;
+      return `<button class="ent ${onSk ? 'on' : ''}">${dragon(Math.max(1, stageOf(L.l)), '', sk)}<span>${t('sk_' + sk)}</span>${own ? `<b>${t(onSk ? 'using' : 'use')}</b>` : `<span class="price">${img('coin')}${p}</span>`}</button>`;
+    }).join('')}</div></div>`, room);
+  let lastAct = -1;
+  on($('#pet'), () => {
+    const d = $('#pet .dragon'); if (!d) return;
+    let act = rnd(4); if (act === lastAct) act = (act + 1 + rnd(3)) % 4; lastAct = act;
+    d.classList.remove('act-jump', 'act-spin', 'act-fire'); void d.offsetWidth;
+    const [x, y] = mid(d);
+    if (act === 0) {
+      sfx('boing');
+      if (!calm) { d.classList.add('act-jump'); later(() => d.classList.remove('act-jump'), 600); }
+    } else if (act === 1) {
+      sfx('spin');
+      if (!calm) { d.classList.add('act-spin'); later(() => d.classList.remove('act-spin'), 650); }
+    } else if (act === 2) {
+      sfx('fire');
+      if (!calm) {
+        d.classList.add('act-fire'); later(() => d.classList.remove('act-fire'), 450);
+        const target = $('.home .stat');
+        if (target) shoot(d, target, 'fire').then(() => { if ($('#pet')) burst(target, 7); });
+        else fx('ball fire', x, y, '', [{ transform:'translate(-50%,-50%) scale(.4)' }, { transform:'translate(calc(-50% + 90px),calc(-50% - 20px)) scale(1.2)', opacity:0 }], 420);
+      }
+    } else {
+      sfx('heart');
+      for (let j = 0; j < 5; j++) {
+        const dx = (j - 2) * 26 + rnd(12) - 6, dy = -60 - rnd(45);
+        fx('fheart', x + dx * .4, y - 10, img('red-heart'), calm
+          ? [{ transform:'translate(-50%,-50%)', opacity:1 }, { transform:'translate(-50%,-50%)', opacity:0 }]
+          : [{ transform:'translate(-50%,-50%) scale(.5)', opacity:1 }, { transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(1.15)`, opacity:0 }], 850 + j * 80);
+      }
+    }
+    const list = known();
+    if (list.length) { const w = list[rnd(list.length)]; toast(`${w.en} = ${mean(w)}`); later(() => sayW(w), 180); }
+    else toast(t('petHi'));
+  });
+  $$('.hats .ent').forEach((b, i) => on(b, () => { const [h, p] = HATS[i];
     if (!S.hats.includes(h)) { if (S.coins < p) return sfx('no'), toast(t('poor')); S.coins -= p; S.hats.push(h); S.hat = h; } else S.hat = S.hat === h ? '' : h;
+    sfx('coin'); save(); room(); }));
+  $$('.skins .ent').forEach((b, i) => on(b, () => { const [sk, p] = SKINS[i];
+    if (p > 0 && !S.skins.includes(sk)) { if (S.coins < p) return sfx('no'), toast(t('poor')); S.coins -= p; S.skins.push(sk); S.skin = sk; }
+    else S.skin = sk;
     sfx('coin'); save(); room(); }));
 }
 

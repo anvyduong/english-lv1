@@ -15,9 +15,10 @@ function pic(w) {
   return img(p, 'pic');
 }
 
-// Rồng con: st 0 trứng, 1 bé, 2 có cánh, 3 lớn, 4 rồng vàng
-function dragon(st, hat) {
-  const [c, dk, lt, cr] = st > 3 ? ['#ffb52e','#d97b00','#ffd77a','#fff3cf'] : ['#ff7a5c','#d44a35','#ffa58c','#ffe9c7'];
+// Rồng con: st 0 trứng, 1 bé, 2 có cánh, 3 lớn, 4 rồng vàng; skin là mã màu trong SKINS
+function dragon(st, hat, skin = '') {
+  const sk = skin && typeof SKINS !== 'undefined' ? SKINS.find(x => x[0] === skin) : null;
+  const [c, dk, lt, cr] = sk ? sk[2] : (st > 3 ? ['#ffb52e','#d97b00','#ffd77a','#fff3cf'] : ['#ff7a5c','#d44a35','#ffa58c','#ffe9c7']);
   const eye = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#2b1a2f"/><circle cx="${x - r * .3}" cy="${y - r * .35}" r="${r * .38}" fill="#fff"/><circle cx="${x + r * .35}" cy="${y + r * .35}" r="${r * .17}" fill="#fff"/>`;
   const top = hat ? `<image href="img/${hat}.webp" x="60" y="${st ? -24 : -34}" width="80" height="80"/>` : '';
   if (!st) return `<svg class="dragon" viewBox="0 -36 200 236"><ellipse cx="100" cy="188" rx="58" ry="8" fill="#0b3a4d" opacity=".25"/>

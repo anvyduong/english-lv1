@@ -41,6 +41,7 @@ window.__step=()=>{const q=s=>document.querySelector(s),a=s=>[...document.queryS
   if(q('.lcard')){q('#nx').click();return}
   if(q('.echo')){if(q('.echo.busy'))return;window.__eb=false;const idx=a('.edots i.on').length,nm=window.__seq[idx],w=nm&&WORDS[nm];if(!w)return;
     const r=a('.tile').find(t=>t.innerHTML==norm(w));if(r)r.click();return}
+  if(q('.whack')){const nm=q('.whack .word')?.textContent.trim()||h;const m=a('.mole.up:not(.bonk)').find(x=>x.w&&x.w.en==nm);if(m)m.click();return}
   if(q('.fly')){const i=a('.wave:last-of-type .bub').findIndex(b=>b.w.en==h);if(i>=0){const r=q('.sky').getBoundingClientRect();q('.sky').dispatchEvent(new PointerEvent('pointerdown',{clientY:r.top+r.height*(.28+.29*i)}))}return}
   if(q('.feed')&&(!h||a('.tile').some(t=>t.style.visibility)))return;
   if(q('.sky')){const b=a('.balloon:not(.gone)').find(b=>b.w.en==h);if(b)b.dispatchEvent(new PointerEvent('pointerdown'));return}
@@ -89,7 +90,7 @@ with sync_playwright() as p:
 
     if PART == "misc":
         miss = pg.evaluate("""async()=>{const u=[...Object.values(WORDS).flatMap(w=>[`audio/w_${w.en}.mp3`,`audio/s_${w.en}.mp3`,...(/^[a-z]/.test(w.pic)?[`img/${w.pic}.webp`]:[])]),
-          ...ABC.flatMap(a=>[`audio/l_${a.l}.mp3`,`audio/w_${a.en}.mp3`,`img/${a.pic}.webp`]),...PRAISE.map((_,i)=>`audio/p_${i}.mp3`),...Object.keys(WANT).map(w=>`audio/f_${w}.mp3`),'audio/d_yum.mp3','audio/d_no.mp3','audio/d_full.mp3',...HATS.map(h=>`img/${h[0]}.webp`),...THEMES.flatMap(t=>t.art.map(a=>`img/${a}.webp`))];
+          ...ABC.flatMap(a=>[`audio/l_${a.l}.mp3`,`audio/w_${a.en}.mp3`,`img/${a.pic}.webp`]),...PRAISE.map((_,i)=>`audio/p_${i}.mp3`),...Object.keys(WANT).map(w=>`audio/f_${w}.mp3`),'audio/d_yum.mp3','audio/d_no.mp3','audio/d_full.mp3',...HATS.map(h=>`img/${h[0]}.webp`),...STICKERS.map(s=>`img/${s}.webp`),...THEMES.flatMap(t=>t.art.map(a=>`img/${a}.webp`))];
           const bad=[];for(const x of u){const r=await fetch(x,{method:'HEAD'});if(!r.ok)bad.push(x)}return[u.length,bad]}""")
         print("file kiểm tra:", miss[0], "thiếu:", miss[1])
         print("dữ liệu:", pg.evaluate("THEMES.map(t=>t.words.length+(t.words.every(w=>w.svi&&/^[a-z]+$/.test(w.en))?'':'!')).join()"))
@@ -110,8 +111,12 @@ with sync_playwright() as p:
                     if pg.locator("#nx").count(): errs.append(f"còn nút tiếp sau màn 7 ở đảo {th}")
                     pg.click("#mp")
                 elif k == 5:
-                    pg.click("#nx" if th < 19 else "#mp")
-                    pg.click(f'.isl[data-i="{th}"]'); pg.click('.stage[data-k="6"]')
+                    if not pg.locator("#bn").count(): errs.append(f"thiếu nút màn thưởng ở đảo {th}")
+                    if th < 19:
+                        pg.click("#nx")
+                        pg.click(f'.isl[data-i="{th}"]'); pg.click('.stage[data-k="6"]')
+                    else:
+                        pg.click("#bn")
                 else:
                     pg.click("#nx")
             print("đảo", th, "sao:", r)
@@ -124,24 +129,43 @@ with sync_playwright() as p:
         pg.click('[data-k=review]'); pg.click("#g-feed"); pg.wait_for_timeout(500); shot("feed"); print("cho ăn sao:", bot("feed2")); pg.click("#mp")
         pg.click('[data-k=review]'); pg.click("#g-echo"); pg.wait_for_timeout(400); shot("echo"); print("nhớ sao:", bot("echo2")); pg.click("#mp")
         pg.click('[data-k=review]'); pg.click("#g-tower"); pg.wait_for_timeout(400); shot("tower"); print("tháp sao:", bot("tower2")); print("kỷ lục tháp:", pg.evaluate("JSON.parse(localStorage['kotoba-island-v1']).tower")); pg.click("#mp")
+        pg.click('[data-k=review]'); pg.evaluate("window.__whack=4"); pg.click("#g-whack"); pg.wait_for_timeout(500); shot("whack"); print("đập sao:", bot("whack2"))
+        c0, s0 = pg.evaluate("(()=>{const d=JSON.parse(localStorage['kotoba-island-v1']);return [d.coins,d.stk.length]})()")
+        pg.click("#chest"); pg.wait_for_timeout(300); shot("whackwin")
+        c1, s1 = pg.evaluate("(()=>{const d=JSON.parse(localStorage['kotoba-island-v1']);return [d.coins,d.stk.length]})()")
+        if not (c1 > c0 or s1 > s0): errs.append("mở rương không có thưởng")
+        print("kỷ lục đập:", pg.evaluate("JSON.parse(localStorage['kotoba-island-v1']).whack")); pg.click("#mp")
+        pg.evaluate("()=>{const d=JSON.parse(localStorage['kotoba-island-v1']);d.q.n[0]=99;d.q.g[0]=false;localStorage['kotoba-island-v1']=JSON.stringify(d)}")
+        pg.reload(); pg.click("#go"); pg.click('[data-k=review]')
+        qc0 = pg.evaluate("JSON.parse(localStorage['kotoba-island-v1']).coins")
+        pg.click('.qcard[data-qi="0"]'); pg.wait_for_timeout(300); shot("quests")
+        qc1 = pg.evaluate("JSON.parse(localStorage['kotoba-island-v1']).coins")
+        if qc1 < qc0 + 20: errs.append("nhận nhiệm vụ không cộng xu")
         pg.click('[data-k=review]'); pg.click("#g-isle")
         for i in range(6): pg.locator(".tray button").nth(i).click()
         pg.wait_for_timeout(600); q = pg.locator(".it").nth(5).bounding_box(); pg.mouse.move(q["x"]+q["width"]/2, q["y"]+q["height"]/2); pg.mouse.down(); pg.mouse.move(80, 300, steps=5); pg.mouse.up(); shot("isle")
         q = pg.locator(".it").nth(5).bounding_box(); pg.mouse.move(q["x"]+q["width"]/2, q["y"]+q["height"]/2); pg.mouse.down(); pg.mouse.move(80, 740, steps=5); pg.mouse.up()
         print("đảo của con (mong 5):", pg.evaluate("JSON.parse(localStorage['kotoba-island-v1']).deco.length")); pg.click("#bk"); shot("hub")
         pg.click('[data-k=book]'); shot("book"); pg.click('[data-k=friends]'); shot("friends")
-        pg.click('[data-k=room]'); pg.locator(".ent").first.click(); shot("room"); pg.click("#lang"); shot("room_vi"); pg.click('[data-k=map]'); shot("map_vi")
+        if pg.locator(".stk").count() != 24: errs.append("thiếu nhãn dán")
+        pg.click('[data-k=room]'); pg.locator(".hats .ent").first.click(); pg.locator(".skins .ent").nth(1).click()
+        if not pg.evaluate("JSON.parse(localStorage['kotoba-island-v1']).skin"): errs.append("mua màu rồng sai")
+        pg.click("#pet"); pg.wait_for_timeout(300); shot("room"); pg.click("#lang"); shot("room_vi"); pg.click('[data-k=map]'); shot("map_vi")
         pg.click("#par"); shot("parent"); code = pg.input_value("#cd"); pg.click("#rs"); pg.click("#rs"); pg.click("#go"); pg.click("#par")
         pg.fill("#pc", "rác"); pg.click("#ld"); pg.fill("#pc", code); pg.click("#ld")
         same = json.loads(pg.evaluate("localStorage['kotoba-island-v1']")) == json.loads(base64.b64decode(code)); print("mã lưu khôi phục:", same); same or errs.append("mã lưu sai")
-        old = json.loads(base64.b64decode(code)); old.pop("tower", None); old["stars"] = {k: v[:6] for k, v in old["stars"].items()}; old["stars"]["animals"] = [3, 2, 1, 3, 2, 3]
+        old = json.loads(base64.b64decode(code))
+        for k in ("tower", "whack", "stk", "skins", "skin", "q"): old.pop(k, None)
+        old["stars"] = {k: v[:6] for k, v in old["stars"].items()}; old["stars"]["animals"] = [3, 2, 1, 3, 2, 3]
         pg.click("#par"); pg.fill("#pc", base64.b64encode(json.dumps(old).encode()).decode()); pg.click("#ld")
         st = json.loads(pg.evaluate("localStorage['kotoba-island-v1']"))
-        ok_old = st.get("tower") == 0 and all(len(v) == 8 and v[:6] == old["stars"][k] and v[6:] == [0, 0] for k, v in st["stars"].items())
+        ok_old = (st.get("tower") == 0 and st.get("whack") == 0 and st.get("stk") == [] and st.get("skins") == [] and st.get("skin") == ""
+                  and isinstance(st.get("q"), dict) and st["q"].get("n") == [0, 0, 0] and st["q"].get("g") == [False, False, False]
+                  and all(len(v) == 8 and v[:6] == old["stars"][k] and v[6:] == [0, 0] for k, v in st["stars"].items()))
         print("mã lưu cũ:", ok_old); ok_old or errs.append("mã lưu cũ sai")
     if PART == "layout":
-        for n, w, h in (("ipad", 1024, 768), ("land", 780, 390)):
-            pg.set_viewport_size({"width": w, "height": h}); pg.reload(); pg.wait_for_timeout(500); shot(n + "_title"); pg.click("#go"); pg.wait_for_timeout(300); shot(n + "_map"); pg.click("[data-k=review]"); pg.evaluate("localStorage['kotoba-island-v1']=JSON.stringify({...JSON.parse(localStorage['kotoba-island-v1']),xp:3000})"); pg.reload(); pg.click("#go"); pg.click("[data-k=review]"); shot(n + "_hub"); pg.click("#g-fly"); pg.wait_for_timeout(700); shot(n + "_fly"); pg.click("#q"); pg.click("#g-feed"); pg.wait_for_timeout(300); shot(n + "_feed"); pg.click("#q"); pg.click("#g-echo"); pg.wait_for_timeout(400); shot(n + "_echo"); pg.click("#q"); pg.click("#g-tower"); pg.wait_for_timeout(400); shot(n + "_tower"); pg.click("#q"); pg.click("#g-isle"); [pg.locator(".tray button").nth(i).click() for i in range(4)]; pg.wait_for_timeout(700); shot(n + "_isle"); pg.click("#bk"); pg.click("[data-k=map]")
+        for n, w, h in (("ipad", 1024, 768), ("land", 780, 390), ("small", 360, 640)):
+            pg.set_viewport_size({"width": w, "height": h}); pg.reload(); pg.wait_for_timeout(500); shot(n + "_title"); pg.click("#go"); pg.wait_for_timeout(300); shot(n + "_map"); pg.click("[data-k=review]"); pg.evaluate("localStorage['kotoba-island-v1']=JSON.stringify({...JSON.parse(localStorage['kotoba-island-v1']),xp:3000})"); pg.reload(); pg.click("#go"); pg.click("[data-k=review]"); shot(n + "_hub"); pg.click("#g-fly"); pg.wait_for_timeout(700); shot(n + "_fly"); pg.click("#q"); pg.click("#g-whack"); pg.wait_for_timeout(500); shot(n + "_whack"); pg.click("#q"); pg.click("#g-feed"); pg.wait_for_timeout(300); shot(n + "_feed"); pg.click("#q"); pg.click("#g-echo"); pg.wait_for_timeout(400); shot(n + "_echo"); pg.click("#q"); pg.click("#g-tower"); pg.wait_for_timeout(400); shot(n + "_tower"); pg.click("#q"); pg.click("#g-isle"); [pg.locator(".tray button").nth(i).click() for i in range(4)]; pg.wait_for_timeout(700); shot(n + "_isle"); pg.click("#bk"); pg.click("[data-k=friends]"); shot(n + "_friends"); pg.click("[data-k=room]"); shot(n + "_room"); pg.click("[data-k=map]")
             for k, s in ((0, "learn"), (2, "pop"), (3, "pairs"), (5, "boss"), (6, "order")):
                 pg.click('.isl[data-i="11"]'); pg.click(f'.stage[data-k="{k}"]'); pg.wait_for_timeout(2500 if k == 2 else 400); shot(f"{n}_{s}"); pg.click("#q"); pg.click("#bk")
     print(PART, "LỖI:", errs or "không có"); b.close()
